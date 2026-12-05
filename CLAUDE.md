@@ -28,14 +28,18 @@ https://serenity-pi-three.vercel.app
 - src/lib/supabase.js — Supabase client (null if env vars missing)
 - src/hooks/useMediaSession.js — Media Session API (lock screen audio)
 - src/hooks/useProgress.js — session fetch/stats from Supabase + saveSession() + updateSessionMood()
-- src/hooks/useReminder.js — daily reminder notifications (browser Notification API)
+- src/hooks/useProfile.js — user profile (display name, avatar emoji) from Supabase profiles table
+- src/hooks/useReminder.js — daily reminders: in-app (Notification API) + Web Push subscription
 - src/data/content.js — all content (themes, sessions, sounds, quotes)
+- public/sw-push.js — service worker push notification handler
+- supabase/functions/send-reminders/index.ts — Edge Function for push notifications (cron)
 
 ## Screens / Routes
 - /login, /signup — public auth
 - /forgot-password — public, email reset
 - /reset-password — unguarded, receives Supabase recovery token from email link
-- /onboarding — private, first-run 3-step flow
+- /onboarding — private, first-run 4-step flow (name, goal, experience)
+- /settings — private, full-screen account/profile/reminders page
 - / — Home (with "Continue where you left off" showing last session)
 - /meditate → /meditate/:themeId — theme list → session list
 - /breathe — breathing techniques
@@ -60,6 +64,7 @@ Custom Tailwind tokens:
 - If a fix touches one file but the correct fix touches three, touch three.
 - Never alter unrelated code just to make something work locally.
 - Every new feature should be built in a way that is easy to extend later.
+- **Code hygiene:** After every batch of changes, re-read each changed file top to bottom. Remove dead code, orphaned imports, unused variables, redundant logic, and leftover scaffolding from previous iterations. Every file must read as if written in one clean pass — not patched 100 times. Never leave commented-out code or dangling fragments.
 
 ## What's built (complete)
 - [x] Auth: sign up → onboarding → home, sign in, sign out
@@ -81,16 +86,27 @@ Custom Tailwind tokens:
 - [x] Pre-session mood check-in (5-emoji scale, skippable, meditation only)
 - [x] Post-session mood check-in (before→after journey display)
 - [x] Mood trend on Progress page (average before vs after)
-- [x] Daily reminder notifications (browser Notification API, time picker, toggle)
+- [x] Daily reminder notifications — in-app (browser Notification API, time picker, toggle)
+- [x] Daily reminder notifications — push (Web Push API + Edge Function + cron, works when app is closed)
+- [x] Push notification service worker (sw-push.js, imported via workbox importScripts)
+- [x] Password reset handles PKCE + implicit + race condition flows
 - [x] "Continue where you left off" on Home (shows last session from Supabase)
 - [x] Sleep sounds navigate to /sleep on end (not /complete)
 - [x] Real streak value on completion screen
+- [x] User profiles (display name, avatar emoji) stored in Supabase profiles table
+- [x] Settings page (profile editing, reminders, sign out)
+- [x] Onboarding collects display name (skippable)
 
 ## Supabase
 - URL: https://ndvsnpxdcjkgeeyogrex.supabase.co
 - Storage bucket: "Audio" (public) — holds MP3 files
-- Database table: "sessions"
-- sessions table: id, user_id, theme_id, session_id, session_title, duration_seconds, completed_at, mood_before, mood_after
+- Database tables: "sessions", "push_subscriptions", "profiles"
+- sessions: id, user_id, theme_id, session_id, session_title, duration_seconds, completed_at, mood_before, mood_after
+- push_subscriptions: user_id (PK), endpoint, keys (jsonb), reminder_time, timezone, last_notified, created_at
+- profiles: id (FK→auth.users, PK), display_name, avatar_emoji, created_at, updated_at (auto-created on signup via trigger)
+- Auth URL config: Site URL = https://serenity-pi-three.vercel.app, Redirect URL = .../reset-password
+- Edge Function: send-reminders (deployed, runs via pg_cron every 15 min)
+- Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_EMAIL
 
 ## Audio
 - 3 sessions have audioUrl: dc-1 (calm/relaxation 5min), sf-1 (deep focus 7min), ea-1 (anxiety 10min)
@@ -108,13 +124,13 @@ Custom Tailwind tokens:
 - serenity_reminder_last_notified = 'YYYY-MM-DD' (prevents duplicate daily notifications)
 
 ## Known remaining issues
-1. No audio for 28 meditation sessions or any sleep sounds yet
+1. No audio for 28 meditation sessions or any sleep sounds yet (meditation-audio skill ready for production)
 2. No subscription/paywall built yet (sessions without audioUrl show lock icon visually only)
-3. Reminder notifications only fire while app is open (no push server yet)
 
 ## Environment variables
 VITE_SUPABASE_URL — project URL
 VITE_SUPABASE_ANON_KEY — anon public key
+VITE_VAPID_PUBLIC_KEY — VAPID public key for Web Push notifications
 (Set in Vercel dashboard + .env locally in Codespaces)
 
 ## Dev environment

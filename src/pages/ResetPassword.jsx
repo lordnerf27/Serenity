@@ -5,11 +5,6 @@ import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import { CheckCircle } from 'lucide-react'
 
-/**
- * ResetPassword
- * Supabase sends users here after they click the password-reset email link.
- * Handles both PKCE flow (?code= query param) and implicit flow (#access_token= hash).
- */
 export default function ResetPassword() {
   const navigate = useNavigate()
   const [ready, setReady]         = useState(false)
@@ -22,7 +17,7 @@ export default function ResetPassword() {
   useEffect(() => {
     if (!supabase) return
 
-    // Handle PKCE flow: if there's a code query param, exchange it first
+    // Handle PKCE flow: if there's a `code` query param, exchange it first
     const params = new URLSearchParams(window.location.search)
     const code = params.get('code')
     if (code) {
@@ -39,7 +34,7 @@ export default function ResetPassword() {
       }
     })
 
-    // Fallback: if the session was already established before mount
+    // Fallback: if the session was already established before this component mounted
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session && !code) setReady(true)
     })

@@ -15,6 +15,7 @@ import Completion from './pages/Completion'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import Onboarding from './pages/Onboarding'
+import Settings from './pages/Settings'
 
 const isConfigured = Boolean(supabase)
 
@@ -63,6 +64,7 @@ export default function App() {
           <Route path="/player/:themeId/:sessionId" element={<PrivateRoute><Player /></PrivateRoute>} />
           <Route path="/complete"                   element={<PrivateRoute><Completion /></PrivateRoute>} />
           <Route path="/onboarding"                 element={<PrivateRoute><Onboarding /></PrivateRoute>} />
+          <Route path="/settings"                   element={<PrivateRoute><Settings /></PrivateRoute>} />
 
           {/* Protected app routes with bottom nav */}
           <Route element={<PrivateRoute><AppShell /></PrivateRoute>}>

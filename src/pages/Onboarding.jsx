@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useProfile } from '../hooks/useProfile'
 import { ChevronRight } from 'lucide-react'
 
 const GOALS = [
@@ -17,16 +18,18 @@ const EXPERIENCE = [
 ]
 
 export default function Onboarding() {
-  const navigate   = useNavigate()
-  const [step, setStep]         = useState(0) // 0 = welcome, 1 = goal, 2 = experience
-  const [goal, setGoal]         = useState(null)
+  const navigate = useNavigate()
+  const { updateProfile } = useProfile()
+  const [step, setStep]             = useState(0) // 0 = welcome, 1 = name, 2 = goal, 3 = experience
+  const [name, setName]             = useState('')
+  const [goal, setGoal]             = useState(null)
   const [experience, setExperience] = useState(null)
 
-  const finish = () => {
-    // Persist selections to localStorage so we don't show onboarding again
+  const finish = async () => {
     localStorage.setItem('serenity_onboarded', '1')
     if (goal)       localStorage.setItem('serenity_goal', goal)
     if (experience) localStorage.setItem('serenity_experience', experience)
+    if (name.trim()) await updateProfile({ display_name: name.trim() })
     navigate('/', { replace: true })
   }
 
@@ -54,7 +57,45 @@ export default function Onboarding() {
   if (step === 1) return (
     <div className="min-h-screen bg-cream-50 flex flex-col px-6 py-14 safe-top">
       <div className="mb-2">
-        <p className="text-[10px] font-semibold text-stone-400 tracking-widest uppercase">1 of 2</p>
+        <p className="text-[10px] font-semibold text-stone-400 tracking-widest uppercase">1 of 3</p>
+        <h1 className="text-xl font-semibold text-stone-800 mt-2 tracking-tight">What should we call you?</h1>
+        <p className="text-stone-400 text-sm mt-1">This is how we'll greet you each day.</p>
+      </div>
+
+      <div className="flex-1 flex flex-col justify-center">
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Your first name"
+          maxLength={30}
+          autoFocus
+          className="w-full px-4 py-4 rounded-2xl bg-cream-100 border border-transparent text-stone-800 text-lg text-center placeholder:text-stone-400 focus:outline-none focus:border-sage-300 focus:bg-white transition-all shadow-soft"
+        />
+      </div>
+
+      <div className="flex gap-3 mt-6">
+        <button
+          onClick={() => setStep(2)}
+          className="flex-1 bg-cream-100 text-stone-500 rounded-2xl py-4 font-medium text-sm active:scale-[0.98] transition-transform"
+        >
+          Skip
+        </button>
+        <button
+          onClick={() => name.trim() && setStep(2)}
+          disabled={!name.trim()}
+          className="flex-1 bg-stone-800 text-cream-50 rounded-2xl py-4 font-medium text-sm disabled:opacity-30 active:scale-[0.98] transition-all"
+        >
+          Continue
+        </button>
+      </div>
+    </div>
+  )
+
+  if (step === 2) return (
+    <div className="min-h-screen bg-cream-50 flex flex-col px-6 py-14 safe-top">
+      <div className="mb-2">
+        <p className="text-[10px] font-semibold text-stone-400 tracking-widest uppercase">2 of 3</p>
         <h1 className="text-xl font-semibold text-stone-800 mt-2 tracking-tight">What brings you here?</h1>
         <p className="text-stone-400 text-sm mt-1">We'll personalise your experience around your goal.</p>
       </div>
@@ -77,7 +118,7 @@ export default function Onboarding() {
       </div>
 
       <button
-        onClick={() => goal && setStep(2)}
+        onClick={() => goal && setStep(3)}
         disabled={!goal}
         className="mt-6 w-full bg-stone-800 text-cream-50 rounded-2xl py-4 font-medium text-sm disabled:opacity-30 active:scale-[0.98] transition-all"
       >
@@ -89,7 +130,7 @@ export default function Onboarding() {
   return (
     <div className="min-h-screen bg-cream-50 flex flex-col px-6 py-14 safe-top">
       <div className="mb-2">
-        <p className="text-[10px] font-semibold text-stone-400 tracking-widest uppercase">2 of 2</p>
+        <p className="text-[10px] font-semibold text-stone-400 tracking-widest uppercase">3 of 3</p>
         <h1 className="text-xl font-semibold text-stone-800 mt-2 tracking-tight">Your experience level?</h1>
         <p className="text-stone-400 text-sm mt-1">No right or wrong answer — just helps us guide you.</p>
       </div>

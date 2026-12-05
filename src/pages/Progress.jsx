@@ -1,9 +1,9 @@
-import { useAuth } from '../context/AuthContext'
+import { useNavigate } from 'react-router-dom'
 import { useProgress } from '../hooks/useProgress'
-import { useReminder } from '../hooks/useReminder'
+import { useProfile } from '../hooks/useProfile'
 import Card from '../components/ui/Card'
 import { MOODS } from '../components/ui/MoodSelector'
-import { Flame, Clock, Star, LogOut, Sparkles, Bell, BellOff } from 'lucide-react'
+import { Flame, Clock, Star, Settings, Sparkles } from 'lucide-react'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -24,7 +24,6 @@ function formatRelativeDate(dateStr) {
   return `${diff} days ago`
 }
 
-/** Find the closest mood emoji for a decimal average (e.g. 3.7 → 🙂) */
 function closestMoodEmoji(avg) {
   if (avg == null) return null
   const rounded = Math.round(avg)
@@ -32,15 +31,14 @@ function closestMoodEmoji(avg) {
 }
 
 export default function Progress() {
-  const { user, signOut } = useAuth()
+  const navigate = useNavigate()
   const { data, loading } = useProgress()
-  const { enabled, time, permission, toggleReminder, updateTime } = useReminder()
-  const name = user?.email?.split('@')[0] ?? 'there'
+  const { displayName } = useProfile()
 
   const stats = [
-    { icon: Flame, bg: 'bg-orange-900/20',   color: 'text-orange-400', value: data?.currentStreak ?? 0,                label: 'Day streak' },
-    { icon: Clock, bg: 'bg-sage-300/20', color: 'text-sage-500',   value: formatMinutes(data?.totalMinutes ?? 0), label: 'Total time' },
-    { icon: Star,  bg: 'bg-violet-900/20',   color: 'text-violet-300', value: data?.totalSessions ?? 0,               label: 'Sessions' },
+    { icon: Flame, bg: 'bg-orange-900/20', color: 'text-orange-400', value: data?.currentStreak ?? 0,                label: 'Day streak' },
+    { icon: Clock, bg: 'bg-sage-300/20',   color: 'text-sage-500',   value: formatMinutes(data?.totalMinutes ?? 0), label: 'Total time' },
+    { icon: Star,  bg: 'bg-violet-900/20', color: 'text-violet-300', value: data?.totalSessions ?? 0,               label: 'Sessions' },
   ]
 
   const moodImproved = data?.avgMoodBefore != null && data?.avgMoodAfter != null
@@ -52,13 +50,13 @@ export default function Progress() {
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-stone-800 tracking-tight">Progress</h1>
-          <p className="text-stone-400 text-sm mt-0.5 capitalize">{name}</p>
+          <p className="text-stone-400 text-sm mt-0.5 capitalize">{displayName}</p>
         </div>
         <button
-          onClick={signOut}
+          onClick={() => navigate('/settings')}
           className="w-9 h-9 rounded-2xl bg-cream-200 border border-cream-200 flex items-center justify-center active:opacity-60"
         >
-          <LogOut size={15} className="text-stone-400" />
+          <Settings size={15} className="text-stone-400" />
         </button>
       </div>
 
@@ -77,7 +75,7 @@ export default function Progress() {
         ))}
       </div>
 
-      {/* Mood trend — only shown when there's mood data */}
+      {/* Mood trend */}
       {data?.moodSessionCount > 0 && (
         <Card className="mb-4">
           <p className="text-[10px] font-semibold text-stone-400 tracking-widest uppercase mb-4">Mood trend</p>
@@ -125,52 +123,6 @@ export default function Progress() {
         </div>
       </Card>
 
-      {/* Daily reminder settings */}
-      <Card className="mb-4">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-3">
-            <div className={`w-9 h-9 rounded-2xl flex items-center justify-center ${enabled ? 'bg-sage-300/20' : 'bg-cream-200'}`}>
-              {enabled
-                ? <Bell size={17} className="text-sage-500" strokeWidth={1.5} />
-                : <BellOff size={17} className="text-stone-400" strokeWidth={1.5} />
-              }
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-stone-800">Daily reminder</p>
-              <p className="text-[10px] text-stone-400 mt-0.5">
-                {enabled ? `Set for ${time}` : 'Get a gentle nudge to meditate'}
-              </p>
-            </div>
-          </div>
-
-          {/* Toggle */}
-          <button
-            onClick={() => toggleReminder(!enabled)}
-            className={`w-11 h-6 rounded-full transition-colors relative ${enabled ? 'bg-sage-400' : 'bg-stone-400'}`}
-          >
-            <div className={`w-5 h-5 rounded-full bg-cream-50 shadow-sm absolute top-0.5 transition-all ${enabled ? 'left-[22px]' : 'left-0.5'}`} />
-          </button>
-        </div>
-
-        {enabled && (
-          <div className="flex items-center gap-3 pt-3 border-t border-cream-200">
-            <label className="text-xs text-stone-400 flex-shrink-0">Remind me at</label>
-            <input
-              type="time"
-              value={time}
-              onChange={(e) => updateTime(e.target.value)}
-              className="flex-1 text-sm text-stone-600 font-medium bg-cream-50 rounded-xl px-3 py-2 border border-cream-200 outline-none focus:border-sage-300 transition-colors"
-            />
-          </div>
-        )}
-
-        {permission === 'denied' && (
-          <p className="text-[10px] text-red-400 mt-2">
-            Notifications are blocked. Enable them in your browser settings.
-          </p>
-        )}
-      </Card>
-
       {/* Recent sessions */}
       <Card className="mb-6">
         <p className="text-[10px] font-semibold text-stone-400 tracking-widest uppercase mb-4">Recent sessions</p>
@@ -199,7 +151,6 @@ export default function Progress() {
                     {Math.round(s.duration_seconds / 60)} min · {formatRelativeDate(s.completed_at)}
                   </p>
                 </div>
-                {/* Show mood journey if both moods exist */}
                 {s.mood_before != null && s.mood_after != null && (
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <span className="text-sm">{MOODS.find(m => m.value === s.mood_before)?.emoji}</span>
@@ -213,7 +164,12 @@ export default function Progress() {
         )}
       </Card>
 
-      <p className="text-center text-xs text-stone-400 mb-6">{user?.email}</p>
+      <button
+        onClick={() => navigate('/settings')}
+        className="w-full text-center text-xs text-stone-400 mb-6 py-2 active:opacity-60"
+      >
+        Manage account &amp; settings
+      </button>
     </div>
   )
 }

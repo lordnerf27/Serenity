@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
 import { useProgress } from '../hooks/useProgress'
+import { useProfile } from '../hooks/useProfile'
 import Card from '../components/ui/Card'
 import PWAInstallBanner from '../components/ui/PWAInstallBanner'
-import { Wind, Moon, Sparkles, ChevronRight, Flame } from 'lucide-react'
+import { Wind, Moon, Sparkles, ChevronRight } from 'lucide-react'
 import { dailyQuotes, meditationThemes } from '../data/content'
 
 const sections = [
@@ -44,10 +44,9 @@ function greeting() {
 }
 
 export default function Home() {
-  const { user } = useAuth()
   const navigate = useNavigate()
   const { data: progressData } = useProgress()
-  const name = user?.email?.split('@')[0] ?? 'there'
+  const { displayName, avatarEmoji } = useProfile()
   const quote = dailyQuotes[new Date().getDay() % dailyQuotes.length]
 
   const lastSession = progressData?.recentSessions?.[0] ?? null
@@ -59,11 +58,14 @@ export default function Home() {
       <div className="pt-14 mb-8 flex items-start justify-between">
         <div>
           <p className="text-stone-400 text-sm">{greeting()},</p>
-          <h1 className="text-2xl font-semibold text-stone-800 tracking-tight capitalize mt-0.5">{name} 👋</h1>
+          <h1 className="text-2xl font-semibold text-stone-800 tracking-tight capitalize mt-0.5">{displayName} 👋</h1>
         </div>
-        <div className="w-10 h-10 rounded-full bg-sage-300/30 flex items-center justify-center mt-1">
-          <Flame size={18} className="text-sage-500" strokeWidth={1.5} />
-        </div>
+        <button
+          onClick={() => navigate('/settings')}
+          className="w-10 h-10 rounded-full bg-sage-300/30 flex items-center justify-center mt-1 active:opacity-60 transition-opacity"
+        >
+          <span className="text-lg">{avatarEmoji}</span>
+        </button>
       </div>
 
       {/* Daily quote */}
