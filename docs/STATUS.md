@@ -12,9 +12,10 @@ Last updated: 2026-12-05 by Claude. Update at the end of every work session.
 - MED-17 Shared-notes system — docs done; waiting on Linear↔GitHub integration and `gh` (see below)
 - MED-18 Native app in `app/` — code done and verified (Expo SDK 58, Expo Router, TypeScript, NativeWind, encrypted Supabase session, Jest, ESLint + Prettier; `npm run check` green, iOS + Android bundles build). Remaining: run on a real phone via a development build (needs Expo account + Supabase key below).
 
+- MED-19 CI — workflow `.github/workflows/app-ci.yml` pushed (7f6375e); runs `npm run check` in `app/` on PRs and pushes to main. Verified locally with a clean `npm ci`. Remaining: confirm the first run is green and turn on branch protection (Ibrahim).
+
 ## Next (Claude)
-- MED-21 Supabase migrations folder
-- MED-19 GitHub Actions CI
+- MED-21 Supabase migrations folder — needs the database password to pull the real schema (see Waiting on Ibrahim)
 
 ## Waiting on Ibrahim
 Linear shows these as not started; confirm in Linear if any are already done.
@@ -25,6 +26,10 @@ Linear shows these as not started; confirm in Linear if any are already done.
 - Re-invite Sahar to GitHub; add Sahar to Linear
 - Connect the GitHub integration in Linear (Linear → Settings → Integrations → GitHub)
 - Create `app/.env` from `app/.env.example` with the Supabase publishable key (Supabase dashboard → Project Settings → API Keys)
+- Check GitHub → Serenity → Actions: the "App CI" run on commit 7f6375e is green
+- Turn on branch protection: GitHub → Settings → Branches → add rule for `main` → require status check "Typecheck, lint, test"
+- For MED-21: Supabase database password (Project Settings → Database), entered by you when Claude runs `supabase db pull`
+- Vercel dashboard: confirm the latest web deploy succeeded
 
 ## Known gaps
 - GitHub CLI (`gh`) is not installed, so Claude can't open pull requests from the terminal yet; feature branches are merged into `main` locally.
