@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-05 by Claude. Update at the end of every work session.
 
+## Plain-English summary for Ibrahim
+- The new phone app (iPhone + Android) now exists in the `app/` folder. It's an empty shell with the colours, login security and safety checks set up, and no real screens yet.
+- GitHub now checks the app's code automatically every time it changes.
+- Cleaned up the repo and set up shared notes for you and Sahar (this file, the decision log, CLAUDE.md).
+- Next, without needing you: design the screens, write the meditation scripts, build the audio pipeline, and prepare the database changes.
+- Parked until you have time: Apple and Google developer accounts, the Expo account, app keys, and the database password. Nothing is blocked on them yet.
+
 ## Done
 - MED-5 Node.js + ffmpeg on Ibrahim's PC (15 Nov)
 - MED-15 Linear project, milestones, labels, tasks (15 Nov)
