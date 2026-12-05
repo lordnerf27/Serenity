@@ -9,6 +9,8 @@ export const DEFAULT_GAP_SECONDS = 1.5;
 export interface ScriptMeta {
   id: string;
   title: string;
+  /** One line for the app's track page, at most 90 characters. */
+  description: string;
   theme: string;
   targetMinutes: number;
   technique: string;
@@ -30,6 +32,7 @@ export interface Script {
 
 const PAUSE = /^\[(\d+(?:\.\d+)?)\]$/;
 const STATUSES = ['draft', 'approved', 'recorded'];
+const MAX_DESCRIPTION = 90;
 
 export function parseScript(source: string): Script {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(source);
@@ -106,11 +109,15 @@ function parseMeta(block: string): ScriptMeta {
     return number;
   };
 
+  const description = required('description');
+  if (description.length > MAX_DESCRIPTION) throw new Error(`Front matter "description" is longer than ${MAX_DESCRIPTION} characters`);
+
   const status = required('status');
   if (!STATUSES.includes(status)) throw new Error(`Front matter "status" must be one of ${STATUSES.join(', ')}`);
   return {
     id: required('id'),
     title: required('title'),
+    description,
     theme: required('theme'),
     targetMinutes: positiveNumber('target_minutes', required('target_minutes')),
     technique: required('technique'),

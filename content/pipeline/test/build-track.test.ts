@@ -41,6 +41,7 @@ test('builds a mastered track and its metadata', { timeout: 300_000 }, async () 
   assert.deepEqual(JSON.parse(await readFile(path.join(outDir, 'test-theme', 'test-track.json'), 'utf8')), metadata);
   assert.equal(metadata.slug, 'test-track');
   assert.equal(metadata.sort_order, 1);
+  assert.equal(metadata.description, 'A short track for testing the pipeline.');
   assert.equal(metadata.audio_key, 'test-theme/test-track.m4a');
   assert.equal(metadata.voice, 'placeholder-v1');
   assert.equal(metadata.spoken_words, 31);

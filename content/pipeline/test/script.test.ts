@@ -6,6 +6,7 @@ import { DEFAULT_GAP_SECONDS, parseScript, spokenWordCount } from '../src/script
 const FRONT = `---
 id: stress-relief-01
 title: Two-Minute Exhale
+description: Three minutes of long, slow out-breaths.
 theme: stress-relief
 target_minutes: 3   # rounded
 technique: long exhale
@@ -75,6 +76,7 @@ test('rejects scripts that break the format', () => {
   assert.throws(() => parseScript('## Arrive\nHi.'), /front matter/);
   assert.throws(() => parseScript(FRONT.replace('status: draft\n', '')), /missing "status"/);
   assert.throws(() => parseScript(FRONT.replace('draft', 'done') + '## Arrive\n'), /status/);
+  assert.throws(() => parseScript(FRONT.replace(/description: .*/, `description: ${'x'.repeat(91)}`)), /longer than 90/);
   assert.throws(() => parseScript(body('Breathe in for 4.')), /numbers as words/);
   assert.throws(() => parseScript(body('*softly* rest.')), /Stage directions/);
   assert.throws(() => parseScript(body('Rest.').replace('## Settle', '## Middle')), /Unknown section/);

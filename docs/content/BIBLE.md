@@ -50,6 +50,7 @@ One Markdown file per track: `docs/content/scripts/<theme-slug>/<NN>-<track-slug
 ---
 id: anxiety-ease-01
 title: Panic Wave SOS
+description: When your heart is racing. Three minutes to ride the wave.
 theme: anxiety-ease
 target_minutes: 3
 technique: extended exhale
@@ -69,7 +70,7 @@ Let your feet find the floor.
 ...
 ```
 
-- Front matter: `id` (theme slug + number), `title`, `theme`, `target_minutes`, `technique`, `bed` (music bed name from the licence sheet, filled in once beds exist), `status`. Optional: `outro_seconds`, music after the last word (default 20; sleep tracks 60 or more).
+- Front matter: `id` (theme slug + number), `title`, `description` (one line for the app's track page, at most 90 characters), `theme`, `target_minutes`, `technique`, `bed` (music bed name from the licence sheet, filled in once beds exist), `status`. Optional: `outro_seconds`, music after the last word (default 20; sleep tracks 60 or more).
 - `## Arrive`, `## Settle`, `## Core`, `## Return` headings mark the four parts. Headings are not spoken.
 - Each spoken line is one sentence and becomes one voice clip.
 - `[N]` on its own line = N seconds of silence (music only). Whole or half seconds: `[4]`, `[1.5]`.
@@ -158,6 +159,6 @@ Before a script moves from `draft` to `approved`:
 - [ ] Breathing rules followed (§6.3).
 - [ ] Help line present where required (§6.7).
 - [ ] Read aloud once at a slow pace: no tongue-twisters, no long sentences.
-- [ ] Title and one-line description match the track (description ≤ 90 characters, for the app's track page).
+- [ ] Title and `description` match the track.
 
 Ibrahim approves scripts in batches of 10 (one theme at a time) by changing `status: draft` to `status: approved`, or by saying "approved" on the theme's Linear issue.

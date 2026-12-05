@@ -1,6 +1,7 @@
 ---
 id: test-theme-01
 title: Test Track
+description: A short track for testing the pipeline.
 theme: test-theme
 target_minutes: 1
 technique: extended exhale

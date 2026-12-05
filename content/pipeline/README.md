@@ -18,7 +18,7 @@ Needs Node 26+ (runs the TypeScript directly) and `ffmpeg` / `ffprobe` on the PA
 4. Makes the music bed loop seamlessly (4 s equal-power crossfade) and stretches it to: 8 s intro + narration + outro (`outro_seconds`, default 20).
 5. Dips the bed 3 dB at 2.5 kHz, sets it 14 LU under the voice, and ducks it ~4 dB while the voice speaks; 6 s fade in, 10 s fade out.
 6. Masters to −16 LUFS, true peak ≤ −1.5 dBTP (gain + limiter, repeated until on target) and exports AAC 256 kbps `.m4a`.
-7. Writes `<slug>.json`: the fields of the `tracks` table (theme, slug, title, sort order, duration, audio key, voice, bed) plus loudness, word count, script hash and warnings (draft script, runtime more than 15% off target).
+7. Writes `<slug>.json`: the fields of the `tracks` table (theme, slug, title, description, sort order, duration, audio key, voice, bed) plus loudness, word count, script hash and warnings (draft script, runtime more than 15% off target).
 
 Output goes to `content/pipeline/build/<theme>/` (not committed). Options: `--voice <name>`, `--beds <dir>`, `--out <dir>`.
 

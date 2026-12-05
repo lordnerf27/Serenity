@@ -30,6 +30,7 @@ export interface TrackMetadata {
   theme: string;
   slug: string;
   title: string;
+  description: string;
   sort_order: number;
   duration_seconds: number;
   audio_key: string;
@@ -80,6 +81,7 @@ export async function buildTrack(scriptFile: string, options: BuildOptions): Pro
     theme: meta.theme,
     slug,
     title: meta.title,
+    description: meta.description,
     sort_order: Number.parseInt(fileName[1], 10),
     duration_seconds: Math.round(duration),
     audio_key: `${meta.theme}/${slug}.m4a`,
