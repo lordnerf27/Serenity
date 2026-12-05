@@ -25,6 +25,13 @@ Zero coding experience; relies on Claude for all code. Explain every manual step
 - Change only code related to the task.
 - Build features so they extend cleanly later.
 
+## Native app (`app/`)
+- Expo SDK 58 + Expo Router + TypeScript. Read `app/AGENTS.md` before touching Expo APIs: check the versioned Expo docs, not memory.
+- Verify every change with `cd app && npm run check` (typecheck + lint + tests); bundle with `npx expo export --platform ios --platform android`.
+- Add packages with `npx expo install <pkg>`; for dev-only tools run `npm install -D <pkg>` afterwards to move them into devDependencies (the `-- --dev` passthrough doesn't reach npm in this shell).
+- Colors come from `src/theme/colors.js`, named by role (`bg`, `accent`, `warm`, `text`); Tailwind and code both read it.
+- Supabase session is encrypted on device (`src/lib/large-secure-store.ts`). Keys go in `app/.env` (template: `app/.env.example`).
+
 ## Backend — Supabase (shared by web and native)
 Project ref `ndvsnpxdcjkgeeyogrex`. Facts that live only in the dashboard:
 - Tables: `sessions` (per-listen log + mood), `push_subscriptions` (web push, to be retired — MED-31), `profiles` (id → auth.users, display_name, avatar_emoji; auto-created on signup by trigger `on_auth_user_created`). All have RLS limiting rows to their owner.

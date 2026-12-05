@@ -9,10 +9,10 @@ Last updated: 2026-12-05 by Claude. Update at the end of every work session.
 - `profiles` table created in Supabase (5 Dec, see D13)
 
 ## In progress
-- MED-17 Shared-notes system (this file, DECISIONS.md, CLAUDE.md rewrite)
+- MED-17 Shared-notes system — docs done; waiting on Linear↔GitHub integration and `gh` (see below)
+- MED-18 Native app in `app/` — code done and verified (Expo SDK 58, Expo Router, TypeScript, NativeWind, encrypted Supabase session, Jest, ESLint + Prettier; `npm run check` green, iOS + Android bundles build). Remaining: run on a real phone via a development build (needs Expo account + Supabase key below).
 
 ## Next (Claude)
-- MED-18 Create the Expo + TypeScript app
 - MED-21 Supabase migrations folder
 - MED-19 GitHub Actions CI
 
@@ -24,10 +24,11 @@ Linear shows these as not started; confirm in Linear if any are already done.
 - Confirm ElevenLabs + Suno plans include commercial use
 - Re-invite Sahar to GitHub; add Sahar to Linear
 - Connect the GitHub integration in Linear (Linear → Settings → Integrations → GitHub)
+- Create `app/.env` from `app/.env.example` with the Supabase publishable key (Supabase dashboard → Project Settings → API Keys)
 
 ## Known gaps
-- GitHub CLI (`gh`) is not installed, so Claude can't open pull requests from the terminal yet; work is committed to `main` for now.
-- Native app: not started.
+- GitHub CLI (`gh`) is not installed, so Claude can't open pull requests from the terminal yet; feature branches are merged into `main` locally.
+- Native app: scaffold only; no screens yet. Not yet run on a device.
 - Audio: 3 legacy MP3s only; 0 of 50 planned tracks produced; pilot (MED-52) not done.
 
 ## Legacy web app (`src/`)
