@@ -32,6 +32,9 @@ Zero coding experience; relies on Claude for all code. Explain every manual step
 - Colors come from `src/theme/colors.js`, named by role (`bg`, `accent`, `warm`, `text`); Tailwind and code both read it.
 - Supabase session is encrypted on device (`src/lib/large-secure-store.ts`). Keys go in `app/.env` (template: `app/.env.example`).
 
+## Audio pipeline (`content/pipeline/`)
+- Node 26 TypeScript + ffmpeg; builds a track from a script in `docs/content/scripts/`. Check with `cd content/pipeline && npm run check`. See its README.
+
 ## Backend — Supabase (shared by web and native)
 Project ref `ndvsnpxdcjkgeeyogrex`. Facts that live only in the dashboard:
 - Tables: `sessions` (per-listen log + mood), `push_subscriptions` (web push, to be retired — MED-31), `profiles` (id → auth.users, display_name, avatar_emoji; auto-created on signup by trigger `on_auth_user_created`). All have RLS limiting rows to their owner.

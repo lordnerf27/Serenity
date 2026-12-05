@@ -69,7 +69,7 @@ Let your feet find the floor.
 ...
 ```
 
-- Front matter: `id` (theme slug + number), `title`, `theme`, `target_minutes`, `technique`, `bed` (music bed name from the licence sheet, filled in once beds exist), `status`.
+- Front matter: `id` (theme slug + number), `title`, `theme`, `target_minutes`, `technique`, `bed` (music bed name from the licence sheet, filled in once beds exist), `status`. Optional: `outro_seconds`, music after the last word (default 20; sleep tracks 60 or more).
 - `## Arrive`, `## Settle`, `## Core`, `## Return` headings mark the four parts. Headings are not spoken.
 - Each spoken line is one sentence and becomes one voice clip.
 - `[N]` on its own line = N seconds of silence (music only). Whole or half seconds: `[4]`, `[1.5]`.
