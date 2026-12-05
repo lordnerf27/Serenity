@@ -100,6 +100,7 @@ Speaking rate: about 110 words a minute. Silence grows with track length.
 | 12 min | 550–650 | ~50% |
 | 15 min | 650–750 | ~55% |
 | 20 min | 750–900 | ~60% |
+| Sleep tracks (§7) | 300–500 | 70%+; the voice thins out towards the end |
 
 These are starting targets; the pilot (MED-52) checks them by ear and they get adjusted here. The pipeline reports the real runtime; a script that lands outside ±15% of `target_minutes` is edited before it is recorded.
 
