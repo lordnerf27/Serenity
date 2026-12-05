@@ -1,0 +1,20 @@
+# Decisions
+
+Append-only. Never edit or delete an entry; to reverse one, add a new entry that references it.
+
+| # | Date | Decision | Why |
+|---|---|---|---|
+| D1 | 2026-11-15 | Ship on iPhone + Google Play only; no web app. A small marketing website is still needed (privacy, terms, support, account deletion, landing page). | Store presence; reliable background audio. |
+| D2 | 2026-11-15 | Name: Claude shortlists, Ibrahim picks (shortlist in LAUNCH_PLAN.md §2). | — |
+| D3 | 2026-11-15 | 7-day free trial, then subscription via Apple/Google billing, managed through RevenueCat. | Standard for meditation apps; RevenueCat handles both stores. |
+| D3b | 2026-11-15 | Personal Apple/Google developer accounts now; transfer to a Canadian business later. | Business not registered yet. |
+| D4 | 2026-11-15 | Voice: ElevenLabs (paid plan). | Account exists; most natural calm voices. |
+| D5 | 2026-11-15 | Music: Suno (paid plan); confirm commercial rights. | Account exists. |
+| D6 | 2026-11-15 | Audio hosting: Cloudflare R2. | Cheap egress for streaming. |
+| D7 | 2026-11-15 | Sahar joins; shared notes live in this repo, tasks in Linear. | — |
+| D8 | 2026-11-15 | Node.js + npm + ffmpeg installed on Ibrahim's PC; Claude builds and tests locally. | Replaces Codespaces patching. |
+| D9 | 2026-11-15 | Budget ~$100–190 approved. | — |
+| D10 | 2026-11-15 | 5 themes × 10 tracks (list in LAUNCH_PLAN.md §4), approved "for now". | — |
+| D11 | 2026-11-15 | Rebuild as a native app with Expo (React Native) + TypeScript. Supabase backend stays. | Native background audio, Apple review, cloud iOS builds without a Mac (comparison in LAUNCH_PLAN.md §3). |
+| D12 | 2026-12-05 | The 15 Dec launch date is no longer a focus; work proceeds through the Linear task list without a fixed date. | Native rebuild had not started by 5 Dec. |
+| D13 | 2026-12-05 | `profiles` table created (id, display_name, avatar_emoji, timestamps; auto-created on signup). Native app reuses it and extends it for plan task C2 (persona, onboarding done, reminder settings). | Built for the legacy web app's Settings page; the schema carries over. |

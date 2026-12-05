@@ -11,20 +11,7 @@ Priority: **P0** = launch blocker · **P1** = should ship at launch · **P2** = 
 
 ## 1. Decisions log
 
-| # | Decision | Answer (15 Nov) |
-|---|---|---|
-| D1 | Platforms | iPhone + Google Play only. No web app. A small marketing website is still required (privacy policy, terms, support, account-deletion page, landing page). |
-| D2 | Name | Claude shortlist → Ibrahim picks (see §2) |
-| D3 | Money | 7-day free trial, then subscription. In-app purchases via Apple/Google billing, managed through RevenueCat. |
-| D3b | Store accounts | Personal accounts for now. Business will be registered in Canada later; apps can be transferred to the business accounts then. |
-| D4 | Voice | ElevenLabs (account already exists) |
-| D5 | Music | Suno (account already exists) — confirm the plan includes commercial rights |
-| D6 | Audio hosting | Cloudflare R2 |
-| D7 | Team | Sahar is in. Shared notes live in the GitHub repo (see §6) |
-| D8 | Dev setup | Done 15 Nov: Node.js 26 + npm 11 + ffmpeg 9 installed on Ibrahim's PC |
-| D9 | Budget | ~$100–190 approved |
-| D10 | Themes | 5 themes approved "for now" (see §4) |
-| D11 | App technology | **Rebuild as a native app with Expo (React Native) + TypeScript** (approved 15 Nov). ElevenLabs + Suno are on paid plans. |
+Moved to `docs/DECISIONS.md` (single source of truth). As of 5 Dec (D12) the 15 Dec date below is no longer a target; the task list and order still apply.
 
 ---
 
