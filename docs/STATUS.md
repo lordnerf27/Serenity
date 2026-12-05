@@ -1,13 +1,15 @@
 # Status
 
-Last updated: 2026-12-05 by Claude. Update at the end of every work session.
+Last updated: 2026-12-06 by Claude. Update at the end of every work session.
 
 ## Plain-English summary for Ibrahim
-- The new phone app (iPhone + Android) now exists in the `app/` folder. It's an empty shell with the colours, login security and safety checks set up, and no real screens yet.
-- GitHub now checks the app's code automatically every time it changes.
-- Cleaned up the repo and set up shared notes for you and Sahar (this file, the decision log, CLAUDE.md).
-- Next, without needing you: design the screens, write the meditation scripts, build the audio pipeline, and prepare the database changes.
-- Parked until you have time: Apple and Google developer accounts, the Expo account, app keys, and the database password. Nothing is blocked on them yet.
+- The app's screens are designed on paper: every screen, how you move between them, and the look (colours, fonts, cover art style). Read `docs/design/README.md` and answer the 5 quick questions at the end.
+- The rulebook for meditation scripts is written: tone of voice, structure, pacing and safe wording for anxiety. See `docs/content/BIBLE.md`.
+- The first 10 meditation scripts (Stress Relief) are drafted and ready for you to read in `docs/content/scripts/stress-relief/`.
+- The machine that turns a script into a finished track is built and tested. For now it uses a stand-in "voice" (noise), because the real voice needs your ElevenLabs key.
+- The database changes for the catalog, listening history and profiles are written and tested, but not switched on yet. They go live once the database password is available. You don't need to paste any SQL.
+- Next, without you: more scripts after your feedback on the first 10, and the first app screens once you've answered the design questions.
+- Still parked until you have time: Apple and Google developer accounts, the Expo account, the ElevenLabs key, the database password. Linear items waiting on your review are marked "In Review".
 
 ## Done
 - MED-5 Node.js + ffmpeg on Ibrahim's PC (15 Nov)
@@ -15,21 +17,31 @@ Last updated: 2026-12-05 by Claude. Update at the end of every work session.
 - MED-16 Repo synced and cleaned; old HANDOFF.md archived to `docs/archive/` (5 Dec)
 - `profiles` table created in Supabase (5 Dec, see D13)
 
-## In progress
-- MED-17 Shared-notes system — docs done; waiting on Linear↔GitHub integration and `gh` (see below)
-- MED-18 Native app in `app/` — code done and verified (Expo SDK 58, Expo Router, TypeScript, NativeWind, encrypted Supabase session, Jest, ESLint + Prettier; `npm run check` green, iOS + Android bundles build). Remaining: run on a real phone via a development build (needs Expo account + Supabase key below).
+## In review (waiting on Ibrahim)
+- MED-32 UX design pass — `docs/design/README.md`: screen map (4 tabs: Home, Explore, Sleep, You), text wireframes for every screen, visual style (colour usage with checked contrast ratios, type, spacing, motion, icons, cover art per theme). Section 4 lists 5 decisions for Ibrahim.
+- MED-48 Content bible — `docs/content/BIBLE.md`: voice, four-part structure, script file format with `[N]` pause markers, pacing and word budgets, avoid-list, safe wording for anxiety/panic, theme tone notes, review checklist.
+- MED-53 Stress Relief scripts (10) — `docs/content/scripts/stress-relief/`. All pass the pipeline's format check; estimated runtimes within 5% of target; the 20-min track built end-to-end (20:11, −16.2 LUFS). Three tracks are below the bible's word ranges (they lean on silence); the pilot decides. `bed: tbd` until music beds exist.
+- MED-25 `themes` + `tracks` migration, MED-27 `plays` migration (+ legacy copy script), MED-26 `profiles` columns migration — in `supabase/migrations/`, **not applied**. Tested in PGlite (real Postgres in Node) with a stubbed `auth` schema: 20 checks for catalog/plays incl. RLS, 7 for profiles. Not yet run against the real project. Applied by Claude after the MED-21 baseline (D18).
 
-- MED-19 CI — workflow `.github/workflows/app-ci.yml` pushed (7f6375e); runs `npm run check` in `app/` on PRs and pushes to main. Verified locally with a clean `npm ci`. Remaining: confirm the first run is green and turn on branch protection (Ibrahim).
+## In progress
+- MED-51 Audio pipeline — `content/pipeline/` (D17). `npm run build-track -- <script.md>`: script check → voice clips (cached) → narration with pauses → seamless bed loop → ducking, EQ, fades → master to −16 LUFS / ≤ −1.5 dBTP AAC → metadata JSON for the `tracks` table. `npm run check` green (typecheck + 6 tests incl. an end-to-end build). Remaining: ElevenLabs voice (needs MED-11 key + MED-49 voice), upload to R2 (MED-29), write metadata to the database (after migrations are applied). Not yet judged by ear.
+- MED-17 Shared-notes system — docs done; waiting on Linear↔GitHub integration and `gh`.
+- MED-18 Native app in `app/` — code done and verified (Expo SDK 58, Expo Router, TypeScript, NativeWind, encrypted Supabase session, Jest, ESLint + Prettier; `npm run check` green, iOS + Android bundles build). Remaining: run on a real phone via a development build (needs Expo account + Supabase key).
+- MED-19 CI — `.github/workflows/app-ci.yml` runs `npm run check` in `app/` on PRs and pushes to main. Remaining: confirm the first run is green and turn on branch protection (Ibrahim). The audio pipeline is not in CI yet (needs ffmpeg on the runner).
 
 ## Next (Claude)
-- MED-21 Supabase migrations folder — needs the database password to pull the real schema (see Waiting on Ibrahim)
+- After Ibrahim's design answers (MED-32): build screens that need no keys (catalog, player UI, onboarding UI) against the design.
+- After Ibrahim's feedback on the first batch: scripts for Study Mode (MED-54), Work Mode (MED-55), Anxiety Ease (MED-56), Calm Mind & Weekend Reset (MED-57).
+- MED-21 Supabase migrations baseline — needs the database password; then apply MED-25/26/27.
+- Add the audio pipeline to CI.
 
 ## Waiting on Ibrahim
 Linear shows these as not started; confirm in Linear if any are already done.
+- Review: MED-32 design (5 questions), MED-48 content bible, MED-53 scripts.
 - Apple Developer account ($99/yr) and Google Play developer account ($25); both take days to approve
 - Pick the app name from the shortlist (LAUNCH_PLAN.md §2); buy the domain
 - Accounts: Expo, RevenueCat, Cloudflare (R2), Resend, Sentry, PostHog
-- Confirm ElevenLabs + Suno plans include commercial use
+- ElevenLabs API key (MED-11) and confirm ElevenLabs + Suno plans include commercial use
 - Re-invite Sahar to GitHub; add Sahar to Linear
 - Connect the GitHub integration in Linear (Linear → Settings → Integrations → GitHub)
 - Create `app/.env` from `app/.env.example` with the Supabase publishable key (Supabase dashboard → Project Settings → API Keys)
@@ -41,7 +53,8 @@ Linear shows these as not started; confirm in Linear if any are already done.
 ## Known gaps
 - GitHub CLI (`gh`) is not installed, so Claude can't open pull requests from the terminal yet; feature branches are merged into `main` locally.
 - Native app: scaffold only; no screens yet. Not yet run on a device.
-- Audio: 3 legacy MP3s only; 0 of 50 planned tracks produced; pilot (MED-52) not done.
+- Audio: 3 legacy MP3s only; 0 of 50 planned tracks produced; pilot (MED-52) not done. No music beds yet.
+- Migrations are tested against a stub of Supabase's `auth` schema, not the real project.
 
 ## Legacy web app (`src/`)
 Live at https://serenity-pi-three.vercel.app. Production build passes (checked 5 Dec). Features: auth incl. password reset, onboarding with display name, 6 themes / 31 sessions (3 with audio), breathing, 8 sleep sounds (no audio), player with lock-screen controls and sleep timer, session history, streak and mood tracking, daily reminders (in-app + web push), profile and settings page.

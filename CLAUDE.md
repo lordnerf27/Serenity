@@ -41,7 +41,7 @@ Project ref `ndvsnpxdcjkgeeyogrex`. Facts that live only in the dashboard:
 - Storage bucket `Audio` (public) holds the 3 legacy MP3s.
 - Auth: Site URL = the Vercel URL; redirect allowlist includes `/reset-password`.
 - Edge Function `send-reminders` runs via pg_cron every 15 min; secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_EMAIL`.
-- Schema changes are made by Ibrahim pasting SQL into the dashboard until migrations exist (MED-21); record every change in STATUS.md.
+- New schema changes are migration files in `supabase/migrations/`, applied by Claude with `supabase db push` once MED-21's baseline exists (D18); until then they are unapplied. Record any dashboard-only change in STATUS.md.
 
 ## Legacy web app (`src/`)
 - Live at https://serenity-pi-three.vercel.app; Vercel deploys every push to `main`.
