@@ -37,7 +37,7 @@ Last updated: 2026-12-07 by Claude. Update at the end of every work session.
 
 ## Waiting on Ibrahim
 Linear shows these as not started; confirm in Linear if any are already done.
-- Review: MED-32 design (5 questions), MED-48 content bible, MED-53 scripts. On 7 Dec Claude offered to proceed on its own recommendations (four tabs; trial offer at end of onboarding; 5 tracks free forever; Inter everywhere) and treat them as reversible defaults — Ibrahim paused before answering, so screen work is still blocked. Cover art direction (question 5) was not discussed.
+- Review: MED-32 design (5 questions), MED-48 content bible, MED-53 scripts. Four of the five design questions answered 7 Dec (D22): four tabs, paywall after onboarding, 5 free-forever tracks, rounded headings (Nunito) + Inter body. **Cover art direction (question 5) still open** — it blocks MED-61, not the screens. Screen work is unblocked.
 - Apple Developer account ($99/yr) and Google Play developer account ($25); both take days to approve
 - Pick the app name from the shortlist (LAUNCH_PLAN.md §2); buy the domain
 - Accounts: Expo, RevenueCat, Cloudflare (R2), Resend, Sentry, PostHog
