@@ -2,6 +2,31 @@
 
 Lo-fi meditation app (working name; rename pending). Being rebuilt as a native iPhone + Android app (Expo + TypeScript). The React + Vite web app in the repo root (`src/`) is **legacy**: keep it running, build new features in the native app.
 
+## No assumptions — verify everything (D21)
+
+This rule outranks speed. Ibrahim cannot check the code himself, so a confident
+wrong answer costs him more than a slow one.
+
+- **Never state something as true because it was true before.** A memory, an old
+  message, `STATUS.md`, a Linear status, or something from an earlier session is
+  a *claim about the past*. Re-check it against the thing itself: the file, the
+  repo, the live dashboard, `git log`, the real API.
+- **Never state a third-party fact from memory** — prices, plan limits, credit
+  allowances, SDK versions, API shapes, licence terms. Look it up in the current
+  official docs or the account's own dashboard, and say where it came from. If a
+  number can only be confirmed inside Ibrahim's account, say so and ask him to
+  read it off the screen rather than guessing it.
+- **Never report work as done without running the check.** Build, type-check,
+  lint, test — run them and paste the real result. "Should work" is not done.
+- **Do things in the right order.** Before starting a task, confirm the things it
+  depends on are actually in place (migration applied, key present, account
+  created, previous task finished). If a dependency is missing, say so and pick
+  work that isn't blocked instead of building on a guess.
+- **Separate fact from estimate.** Label anything uncertain as an estimate, and
+  say what would make it certain. Never round an unknown into a number.
+- **When a check is impossible**, say plainly what could not be verified and what
+  the risk is. Silence reads as confirmation.
+
 ## Read first, every session
 - `docs/STATUS.md` — what's done, in progress, blocked. Start here.
 - Linear project **Launch v1** (team MED) — the task list: https://linear.app/meditation-app-serenity/project/launch-v1-ios-android-15-dec-d70563a36a64
