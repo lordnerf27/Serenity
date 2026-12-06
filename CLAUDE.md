@@ -54,7 +54,8 @@ Zero coding experience; relies on Claude for all code. Explain every manual step
 - Expo SDK 58 + Expo Router + TypeScript. Read `app/AGENTS.md` before touching Expo APIs: check the versioned Expo docs, not memory.
 - Verify every change with `cd app && npm run check` (typecheck + lint + tests); bundle with `npx expo export --platform ios --platform android`.
 - Add packages with `npx expo install <pkg>`; for dev-only tools run `npm install -D <pkg>` afterwards to move them into devDependencies (the `-- --dev` passthrough doesn't reach npm in this shell).
-- Colors come from `src/theme/colors.js`, named by role (`bg`, `accent`, `warm`, `text`); Tailwind and code both read it.
+- Colors come from `src/theme/colors.js`, named by role (`bg`, `accent`, `warm`, `text`); type families come from `src/theme/fonts.js`. Tailwind and code both read both. Use the components in `src/components/text.tsx` rather than restating sizes.
+- Verified SDK 58 facts the published docs get wrong: `Tabs` is **not** exported from the `expo-router` root — import it from `expo-router/tabs`. `expo-router` 58 does not depend on React Navigation (it vendors bottom-tabs and uses `standard-navigation`), so do not install `@react-navigation/*`. Read the installed package types when a doc page and the code disagree.
 - Supabase session is encrypted on device (`src/lib/large-secure-store.ts`). Keys go in `app/.env` (template: `app/.env.example`).
 
 ## Audio pipeline (`content/pipeline/`)

@@ -8,7 +8,9 @@ Last updated: 2026-12-07 by Claude. Update at the end of every work session.
 - The first 10 meditation scripts (Stress Relief) are drafted and ready for you to read in `docs/content/scripts/stress-relief/`.
 - The machine that turns a script into a finished track is built and tested. For now it uses a stand-in "voice" (noise), because the real voice needs your ElevenLabs key.
 - The database changes for the catalog, listening history and profiles are written and tested, but not switched on yet. They go live once the database password is available. You don't need to paste any SQL.
-- Next, without you: more scripts after your feedback on the first 10, and the first app screens once you've answered the design questions.
+- **The app now has real screens.** Four tabs along the bottom (Home, Explore, Sleep, You), the Explore grid of five themes, and a theme page listing the ten Stress Relief tracks. Titles are in the rounded font you picked. Sleep and You say what is coming, because they need things not built yet. Nothing is faked: anything needing your listening history, your sign-in or the player is left out rather than filled with made-up numbers.
+- You cannot open it on your phone yet — that needs an Expo account and a development build (MED-18).
+- Next, without you: more scripts after your feedback on the first 10, and the sign-in and player screens.
 - Still parked until you have time: Apple and Google developer accounts, the Expo account, the ElevenLabs key, the database password. Linear items waiting on your review are marked "In Review".
 
 ## Done
@@ -24,13 +26,14 @@ Last updated: 2026-12-07 by Claude. Update at the end of every work session.
 - MED-25 `themes` + `tracks` migration, MED-27 `plays` migration (+ legacy copy script), MED-26 `profiles` columns migration — in `supabase/migrations/`, **not applied**. Tested in PGlite (real Postgres in Node) with a stubbed `auth` schema: 20 checks for catalog/plays incl. RLS, 7 for profiles. Not yet run against the real project. Applied by Claude after the MED-21 baseline (D18).
 
 ## In progress
+- MED-37 Catalog screens — **done so far**: the four-tab shell (`expo-router/tabs`), Home, Explore, the theme page, Nunito + Inter loaded behind the splash screen, a shared type scale in `src/components/text.tsx`, and `src/data/catalog.ts` holding the ten real Stress Relief tracks in the shape of the `themes`/`tracks` tables. `npm run check` green (typecheck, lint, 18 tests); both bundles export; the five font faces were verified present in the export by content hash. **Remaining**: Sleep list (needs MED-62), Breathe screen, length filters and per-track progress (need the other scripts and MED-38), and reading from Supabase instead of the placeholder module (needs MED-21/25 applied). Track rows stay non-pressable until the player (MED-36).
 - MED-51 Audio pipeline — `content/pipeline/` (D17). `npm run build-track -- <script.md>`: script check → voice clips (cached) → narration with pauses → seamless bed loop → ducking, EQ, fades → master to −16 LUFS / ≤ −1.5 dBTP AAC → metadata JSON for the `tracks` table. `npm run check` green (typecheck + 6 tests incl. an end-to-end build). Remaining: ElevenLabs voice (needs MED-11 key + MED-49 voice), upload to R2 (MED-29), write metadata to the database (after migrations are applied). Not yet judged by ear.
 - MED-17 Shared-notes system — docs done; waiting on Linear↔GitHub integration and `gh`.
 - MED-18 Native app in `app/` — code done and verified (Expo SDK 58, Expo Router, TypeScript, NativeWind, encrypted Supabase session, Jest, ESLint + Prettier; `npm run check` green, iOS + Android bundles build). Remaining: run on a real phone via a development build (needs Expo account + Supabase key).
 - MED-19 CI — `.github/workflows/app-ci.yml` runs `npm run check` in `app/` on PRs and pushes to main. Remaining: confirm the first run is green and turn on branch protection (Ibrahim). The audio pipeline is not in CI yet (needs ffmpeg on the runner).
 
 ## Next (Claude)
-- After Ibrahim's design answers (MED-32): build screens that need no keys (catalog, player UI, onboarding UI) against the design.
+- Next screens, none of which need a key: the welcome and sign-in UI (MED-33), the onboarding steps (MED-34), the paywall's layout (MED-42) and the player and mini-player UI (MED-36). Playback itself needs audio in R2 (MED-29); the UI can be built and tested against the placeholder catalog first.
 - After Ibrahim's feedback on the first batch: scripts for Study Mode (MED-54), Work Mode (MED-55), Anxiety Ease (MED-56), Calm Mind & Weekend Reset (MED-57).
 - MED-21 Supabase migrations baseline — needs the database password; then apply MED-25/26/27.
 - Add the audio pipeline to CI.
@@ -88,7 +91,9 @@ timing but cannot judge whether the voice sounds calming — that is the pilot
 
 ## Known gaps
 - GitHub CLI (`gh`) is not installed, so Claude can't open pull requests from the terminal yet; feature branches are merged into `main` locally.
-- Native app: scaffold only; no screens yet. Not yet run on a device.
+- Native app: Home, Explore and the theme page exist; Sleep, You, auth, onboarding and the player do not. Never run on a device.
+- The catalog in the app is a placeholder module, not Supabase, and holds only the 10 Stress Relief tracks.
+- No cover art: covers are tinted squares with the title's first letter until MED-61.
 - Audio: 3 legacy MP3s only; 0 of 50 planned tracks produced; pilot (MED-52) not done. No music beds yet.
 - Migrations are tested against a stub of Supabase's `auth` schema, not the real project.
 
