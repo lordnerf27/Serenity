@@ -5,7 +5,8 @@ import { ThemeCard } from '@/components/theme-card';
 import { themes } from '@/data/catalog';
 
 /**
- * Explore: the five themes, two to a row.
+ * Explore: the themes, two to a row, with a last odd one spanning the full width as the wireframe
+ * in docs/design/README.md §2 shows.
  *
  * The grid is half-width cells with their own padding rather than a `gap`, so the columns are
  * exactly 50% and cannot reflow to one per row on a narrow phone.
@@ -19,11 +20,15 @@ export default function Explore() {
   return (
     <Screen title="Explore">
       <View className="-mx-1.5 flex-row flex-wrap">
-        {ordered.map((theme) => (
-          <View key={theme.slug} className="w-1/2 px-1.5 pb-3">
-            <ThemeCard theme={theme} />
-          </View>
-        ))}
+        {ordered.map((theme, index) => {
+          const spansRow = ordered.length % 2 === 1 && index === ordered.length - 1;
+
+          return (
+            <View key={theme.slug} className={`${spansRow ? 'w-full' : 'w-1/2'} px-1.5 pb-3`}>
+              <ThemeCard theme={theme} />
+            </View>
+          );
+        })}
       </View>
     </Screen>
   );
