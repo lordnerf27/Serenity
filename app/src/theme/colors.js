@@ -15,6 +15,8 @@ module.exports = {
     soft: '#ecc88e',
     DEFAULT: '#d4a85c',
   },
+  // Destructive actions and error messages (design §3). 6.71:1 on bg.base by the WCAG formula.
+  danger: '#d9827a',
   text: {
     muted: '#68607e',
     secondary: '#a59cb8',
