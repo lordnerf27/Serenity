@@ -99,6 +99,7 @@ function RootStack() {
       >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="theme/[slug]" />
+        <Stack.Screen name="breathe" />
         {/* The player rises over the tabs and leaves the audio playing when dismissed (design §3). */}
         <Stack.Screen name="player" options={{ presentation: 'modal' }} />
       </Stack.Protected>

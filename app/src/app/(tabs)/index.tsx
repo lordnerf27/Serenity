@@ -1,5 +1,7 @@
+import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
+import { SecondaryButton } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { Section } from '@/components/section';
 import { TrackTile } from '@/components/track-tile';
@@ -20,6 +22,7 @@ import { themeForPersona } from '@/onboarding/personas';
  * (MED-38), so they are built with it rather than mocked here.
  */
 export default function Home() {
+  const router = useRouter();
   const { answers } = useOnboarding();
   const picked = themeForPersona(answers?.persona ?? null);
   const pickedTracks = picked === undefined ? [] : tracksInTheme(picked.slug);
@@ -34,6 +37,10 @@ export default function Home() {
           <CoverRow tracks={pickedTracks} />
         </Section>
       )}
+
+      <Section title="Need a minute?">
+        <SecondaryButton label="Breathe" onPress={() => router.push('/breathe')} />
+      </Section>
 
       <Section title="Free to try">
         <CoverRow tracks={free} />
