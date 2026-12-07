@@ -61,6 +61,14 @@ Last updated: 2026-12-07 by Claude. Update at the end of every work session.
 
 ## Waiting on Ibrahim
 Linear shows these as not started; confirm in Linear if any are already done.
+
+- ⚠️ **MED-88 — branch protection on `main` is currently bypassed, on purpose.** Ibrahim turned the
+  ruleset on 7 Dec; it immediately blocked Claude's pushes, because required status checks apply to
+  direct pushes and a fresh commit cannot already have passing checks. Ibrahim chose to add
+  **Repository admin** to the ruleset's bypass list so work could continue. **That means the rule no
+  longer stops what it was added to stop: a broken commit can still reach `main`.** The fix is the
+  pull-request workflow in MED-88, which needs `gh` installed and signed in (one time) and the bypass
+  removed afterwards. Raise this with Ibrahim in any session where it has not been done.
 - Review: MED-32 design (5 questions), MED-48 content bible, MED-53 scripts. Four of the five design questions answered 7 Dec (D22): four tabs, paywall after onboarding, 5 free-forever tracks, rounded headings (Nunito) + Inter body. **All five design questions are now answered**: question 5 (cover art) answered 7 Dec — a mix of scenes and abstract covers, held together by one fixed treatment (D28). MED-61 is unblocked.
 - Apple Developer account ($99/yr) and Google Play developer account ($25); both take days to approve
 - Pick the app name from the shortlist (LAUNCH_PLAN.md §2); buy the domain
@@ -69,7 +77,7 @@ Linear shows these as not started; confirm in Linear if any are already done.
 - Re-invite Sahar to GitHub; add Sahar to Linear
 - Connect the GitHub integration in Linear (Linear → Settings → Integrations → GitHub)
 - **Supabase redirect allowlist** (2 minutes, needed before password-reset and confirmation emails can open the app): Supabase dashboard → Authentication → URL Configuration → "Redirect URLs" → Add URL → type `serenity://**` → Save.
-- Turn on branch protection: GitHub → Settings → Branches → add rule for `main` → require the status checks "Typecheck, lint, test" (the app) and "Typecheck and test" (the audio pipeline)
+- ~~Turn on branch protection~~ **done 7 Dec** — ruleset on `main` requires both CI checks. See the MED-88 warning above about the bypass.
 - **Rotate the database password.** It was pasted into a chat transcript on 7 Dec to apply the migrations, which are now applied and need it no more: Project Settings → Database → Reset database password. Nothing in the app uses it — the app and the web app use API keys.
 - Vercel dashboard: confirm the latest web deploy succeeded
 
