@@ -9,6 +9,7 @@ Last updated: 2026-12-07 by Claude. Update at the end of every work session.
 - The machine that turns a script into a finished track is built and tested. For now it uses a stand-in "voice" (noise), because the real voice needs your ElevenLabs key.
 - The database changes for the catalog, listening history and profiles are written and tested, but not switched on yet. They go live once the database password is available. You don't need to paste any SQL.
 - **The app now has real screens.** Four tabs along the bottom (Home, Explore, Sleep, You), the Explore grid of five themes, and a theme page listing the ten Stress Relief tracks. Titles are in the rounded font you picked. Sleep and You say what is coming, because they need things not built yet. Nothing is faked: anything needing your listening history, your sign-in or the player is left out rather than filled with made-up numbers.
+- The screens are merged and pushed to GitHub (`main` at `d40fb68`). GitHub's own checks ran them on a clean machine and passed, and the old web app is still live and unaffected.
 - You cannot open it on your phone yet — that needs an Expo account and a development build (MED-18).
 - Next, without you: more scripts after your feedback on the first 10, and the sign-in and player screens.
 - Still parked until you have time: Apple and Google developer accounts, the Expo account, the ElevenLabs key, the database password. Linear items waiting on your review are marked "In Review".
@@ -30,7 +31,7 @@ Last updated: 2026-12-07 by Claude. Update at the end of every work session.
 - MED-51 Audio pipeline — `content/pipeline/` (D17). `npm run build-track -- <script.md>`: script check → voice clips (cached) → narration with pauses → seamless bed loop → ducking, EQ, fades → master to −16 LUFS / ≤ −1.5 dBTP AAC → metadata JSON for the `tracks` table. `npm run check` green (typecheck + 6 tests incl. an end-to-end build). Remaining: ElevenLabs voice (needs MED-11 key + MED-49 voice), upload to R2 (MED-29), write metadata to the database (after migrations are applied). Not yet judged by ear.
 - MED-17 Shared-notes system — docs done; waiting on Linear↔GitHub integration and `gh`.
 - MED-18 Native app in `app/` — code done and verified (Expo SDK 58, Expo Router, TypeScript, NativeWind, encrypted Supabase session, Jest, ESLint + Prettier; `npm run check` green, iOS + Android bundles build). Remaining: run on a real phone via a development build (needs Expo account + Supabase key).
-- MED-19 CI — `.github/workflows/app-ci.yml` runs `npm run check` in `app/` on PRs and pushes to main. Remaining: confirm the first run is green and turn on branch protection (Ibrahim). The audio pipeline is not in CI yet (needs ffmpeg on the runner).
+- MED-19 CI — `.github/workflows/app-ci.yml` runs `npm run check` in `app/` on PRs and pushes to main. **Confirmed working 7 Dec: runs #1 (7f6375e), #2 (dd121de) and #3 (d40fb68) all green on GitHub.** Remaining: turn on branch protection (Ibrahim). The audio pipeline is not in CI yet (needs ffmpeg on the runner).
 
 ## Next (Claude)
 - Next screens, none of which need a key: the welcome and sign-in UI (MED-33), the onboarding steps (MED-34), the paywall's layout (MED-42) and the player and mini-player UI (MED-36). Playback itself needs audio in R2 (MED-29); the UI can be built and tested against the placeholder catalog first.
@@ -48,7 +49,6 @@ Linear shows these as not started; confirm in Linear if any are already done.
 - Re-invite Sahar to GitHub; add Sahar to Linear
 - Connect the GitHub integration in Linear (Linear → Settings → Integrations → GitHub)
 - Create `app/.env` from `app/.env.example` with the Supabase publishable key (Supabase dashboard → Project Settings → API Keys)
-- Check GitHub → Serenity → Actions: the "App CI" run on commit 7f6375e is green
 - Turn on branch protection: GitHub → Settings → Branches → add rule for `main` → require status check "Typecheck, lint, test"
 - For MED-21: Supabase database password (Project Settings → Database), entered by you when Claude runs `supabase db pull`
 - Vercel dashboard: confirm the latest web deploy succeeded
