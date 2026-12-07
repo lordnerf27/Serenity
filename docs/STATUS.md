@@ -52,13 +52,12 @@ Last updated: 2026-12-07 by Claude. Update at the end of every work session.
 - MED-51 Audio pipeline — `content/pipeline/` (D17). `npm run build-track -- <script.md>`: script check → voice clips (cached) → narration with pauses → seamless bed loop → ducking, EQ, fades → master to −16 LUFS / ≤ −1.5 dBTP AAC → metadata JSON for the `tracks` table. `npm run check` green (typecheck + 6 tests incl. an end-to-end build). Remaining: ElevenLabs voice (needs MED-11 key + MED-49 voice), upload to R2 (MED-29), write metadata to the database (after migrations are applied). Not yet judged by ear.
 - MED-17 Shared-notes system — docs done; waiting on Linear↔GitHub integration and `gh`.
 - MED-18 Native app in `app/` — code done and verified (Expo SDK 58, Expo Router, TypeScript, NativeWind, encrypted Supabase session, Jest, ESLint + Prettier; `npm run check` green, iOS + Android bundles build). Remaining: run on a real phone via a development build (needs Expo account + Supabase key).
-- MED-19 CI — `.github/workflows/app-ci.yml` runs `npm run check` in `app/` on PRs and pushes to main. **Confirmed working 7 Dec: runs #1 (7f6375e), #2 (dd121de) and #3 (d40fb68) all green on GitHub.** Remaining: turn on branch protection (Ibrahim). The audio pipeline is not in CI yet (needs ffmpeg on the runner).
+- MED-19 CI — `.github/workflows/app-ci.yml` runs `npm run check` in `app/` on PRs and pushes to main. **Confirmed working 7 Dec: runs #1 (7f6375e), #2 (dd121de) and #3 (d40fb68) all green on GitHub.** The audio pipeline now has its own workflow too (`pipeline-ci.yml`, `c8519a8`): it installs ffmpeg on the runner and runs the pipeline's typecheck and tests, including the end-to-end build, with no API keys — the tests use the stand-in voice, so a push costs no ElevenLabs credits. Remaining: turn on branch protection (Ibrahim), which should now require both checks.
 
 ## Next (Claude)
 - Next screens, none of which need a key: the Breathe exercise and the Settings screen (MED-44).
 - After Ibrahim's feedback on the first batch: scripts for Study Mode (MED-54), Work Mode (MED-55), Anxiety Ease (MED-56), Calm Mind & Weekend Reset (MED-57).
 - MED-21 Supabase migrations baseline — needs the database password; then apply MED-25/26/27.
-- Add the audio pipeline to CI.
 
 ## Waiting on Ibrahim
 Linear shows these as not started; confirm in Linear if any are already done.
@@ -70,7 +69,7 @@ Linear shows these as not started; confirm in Linear if any are already done.
 - Re-invite Sahar to GitHub; add Sahar to Linear
 - Connect the GitHub integration in Linear (Linear → Settings → Integrations → GitHub)
 - **Supabase redirect allowlist** (2 minutes, needed before password-reset and confirmation emails can open the app): Supabase dashboard → Authentication → URL Configuration → "Redirect URLs" → Add URL → type `serenity://**` → Save.
-- Turn on branch protection: GitHub → Settings → Branches → add rule for `main` → require status check "Typecheck, lint, test"
+- Turn on branch protection: GitHub → Settings → Branches → add rule for `main` → require the status checks "Typecheck, lint, test" (the app) and "Typecheck and test" (the audio pipeline)
 - For MED-21: Supabase database password (Project Settings → Database), entered by you when Claude runs `supabase db pull`
 - Vercel dashboard: confirm the latest web deploy succeeded
 
