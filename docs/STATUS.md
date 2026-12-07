@@ -10,16 +10,24 @@ Last updated: 2026-12-07 by Claude. Update at the end of every work session.
 - The database changes for the catalog, listening history and profiles are written and tested, but not switched on yet. They go live once the database password is available. You don't need to paste any SQL.
 - **The app now has real screens.** Four tabs along the bottom (Home, Explore, Sleep, You), the Explore grid of five themes, and a theme page listing the ten Stress Relief tracks. Titles are in the rounded font you picked. Sleep and You say what is coming, because they need things not built yet. Nothing is faked: anything needing your listening history, your sign-in or the player is left out rather than filled with made-up numbers.
 - **The player works.** Tap any track and it plays for real: a bar above the tabs that keeps playing while you browse, and a full screen with the cover, a progress bar you can drag, skip back/forward 15 seconds, and a sleep timer. It keeps playing when the screen locks. No track has its own recording yet, so it plays one real track from the old app and says on screen that it is a stand-in.
+- **You can sign in now.** Welcome, create an account, sign in, "forgot my password", and a
+  screen for setting a new one that opens when you tap the link in the email. Signing out is on
+  the You tab. The app no longer lets you at the tabs until you are signed in.
+- **The app asks why you came.** After your first sign-in: one question (studying, work,
+  anxiety, stress, just relax), then the free-trial offer. Home then leads with the theme that
+  matches your answer. The prices on the offer screen are examples and say so on screen — real
+  ones come from Apple and Google once payments are connected.
 - The screens are merged and pushed to GitHub. GitHub's own checks ran them on a clean machine and passed, and the old web app is still live and unaffected.
 - You cannot open it on your phone yet — that needs an Expo account and a development build (MED-18).
-- Next, without you: more scripts after your feedback on the first 10, and the sign-in and onboarding screens.
-- Still parked until you have time: Apple and Google developer accounts, the Expo account, the ElevenLabs key, the database password. Linear items waiting on your review are marked "In Review".
+- Next, without you: more scripts after your feedback on the first 10, the Breathe screen, and the Settings screen.
+- Still parked until you have time: Apple and Google developer accounts, the Expo account, the ElevenLabs key, the database password. One new small one: a single setting in the Supabase dashboard so password-reset emails open the app (steps under "Waiting on Ibrahim"). Linear items waiting on your review are marked "In Review".
 
 ## Done
 - MED-5 Node.js + ffmpeg on Ibrahim's PC (15 Nov)
 - MED-15 Linear project, milestones, labels, tasks (15 Nov)
 - MED-16 Repo synced and cleaned; old HANDOFF.md archived to `docs/archive/` (5 Dec)
 - `profiles` table created in Supabase (5 Dec, see D13)
+- `app/.env` created locally (7 Dec) with the project URL and the public anon key read from the deployed legacy web app's own bundle, then checked against Supabase (HTTP 200). It is gitignored and never committed. Replace it with the current publishable key from Project Settings → API Keys if you would rather.
 
 ## In review (waiting on Ibrahim)
 - MED-32 UX design pass — `docs/design/README.md`: screen map (4 tabs: Home, Explore, Sleep, You), text wireframes for every screen, visual style (colour usage with checked contrast ratios, type, spacing, motion, icons, cover art per theme). Section 4 lists 5 decisions for Ibrahim.
@@ -30,13 +38,16 @@ Last updated: 2026-12-07 by Claude. Update at the end of every work session.
 ## In progress
 - MED-37 Catalog screens — **done so far**: the four-tab shell (`expo-router/tabs`), Home, Explore, the theme page, Nunito + Inter loaded behind the splash screen, a shared type scale in `src/components/text.tsx`, and `src/data/catalog.ts` holding the ten real Stress Relief tracks in the shape of the `themes`/`tracks` tables. `npm run check` green (typecheck, lint, 18 tests); both bundles export; the five font faces were verified present in the export by content hash. **Remaining**: Sleep list (needs MED-62), Breathe screen, length filters and per-track progress (need the other scripts and MED-38), and reading from Supabase instead of the placeholder module (needs MED-21/25 applied). Track rows became pressable with MED-36.
 - MED-36 Mini-player + full-screen player — **done** (`503b2e7`). `expo-audio` 58.0.12 behind one app-wide `PlayerProvider` (`app/src/player/`), so audio survives moving between screens. Mini-player is rendered as part of the tab bar, so it needs no guess at the bar's height. Full player is a modal: cover, draggable/tappable scrubber, ±15s, play/pause, sleep timer (10/20/30/45/60 min or end of track). Background + silent-mode playback on, `interruptionMode: 'doNotMix'`; the plugin's default microphone permission turned **off** — this app never records (D25). Sleep timer is measured in the track's own timeline, so pausing does not spend it. `npm run check` green (39 tests, was 18); expo-doctor 20/20; both bundles export. **Remaining**: the looping lo-fi visual behind the cover (MED-35 + MED-61), the favourite heart (needs MED-39), lock-screen/notification controls (MED-35), and real audio per track (MED-29). Not yet heard on a device.
+- MED-33 Auth — **done** (`745a5f2`). Email + password through Supabase: welcome, sign up (with the "check your email" state, because the project requires confirmation), sign in, forgot password, and a set-a-new-password screen that a reset link opens the app on. `src/auth/` holds a context over the Supabase session plus three pure modules (field validation, Supabase's errors said in plain words, the reset-link parser). Routing is guarded centrally with `Stack.Protected` in the root layout, with one `destination` every guard redirects to. The Supabase client is now `null` rather than a throw when keys are missing (D26). Sign out sits on the You tab ahead of MED-44. **Remaining**: Sign in with Apple, split out to MED-87 (needs the Apple Developer account); the change-password and delete-account paths belong to MED-44/MED-30.
+- MED-34 Onboarding — **done** (`da705d8`). Two steps after the first sign-in: "What brings you here?" (the five personas, skippable) and the trial offer. Answers are stored on the device until MED-26's `profiles` columns are applied (D27), through one module that becomes the Supabase call. Home leads with the matching theme when that theme has tracks. **Remaining**: the reminder step from the wireframe, moved to MED-43 with the notifications; writing the answers to `profiles` after MED-21/26.
+- MED-42 Paywall — **layout done** (`da705d8`) as the onboarding trial offer: benefits, yearly/monthly choice, and the footnote Apple requires (trial length, what is charged after, how to cancel). Copy lives in `src/paywall/plans.ts`. **Remaining**: real prices, the purchase itself, "Restore purchases" and a locked-track entry point — all of which need RevenueCat (MED-67); Terms and Privacy links need the documents (MED-75).
 - MED-51 Audio pipeline — `content/pipeline/` (D17). `npm run build-track -- <script.md>`: script check → voice clips (cached) → narration with pauses → seamless bed loop → ducking, EQ, fades → master to −16 LUFS / ≤ −1.5 dBTP AAC → metadata JSON for the `tracks` table. `npm run check` green (typecheck + 6 tests incl. an end-to-end build). Remaining: ElevenLabs voice (needs MED-11 key + MED-49 voice), upload to R2 (MED-29), write metadata to the database (after migrations are applied). Not yet judged by ear.
 - MED-17 Shared-notes system — docs done; waiting on Linear↔GitHub integration and `gh`.
 - MED-18 Native app in `app/` — code done and verified (Expo SDK 58, Expo Router, TypeScript, NativeWind, encrypted Supabase session, Jest, ESLint + Prettier; `npm run check` green, iOS + Android bundles build). Remaining: run on a real phone via a development build (needs Expo account + Supabase key).
 - MED-19 CI — `.github/workflows/app-ci.yml` runs `npm run check` in `app/` on PRs and pushes to main. **Confirmed working 7 Dec: runs #1 (7f6375e), #2 (dd121de) and #3 (d40fb68) all green on GitHub.** Remaining: turn on branch protection (Ibrahim). The audio pipeline is not in CI yet (needs ffmpeg on the runner).
 
 ## Next (Claude)
-- Next screens, none of which need a key: the welcome and sign-in UI (MED-33), the onboarding steps (MED-34) and the paywall's layout (MED-42).
+- Next screens, none of which need a key: the Breathe exercise and the Settings screen (MED-44).
 - After Ibrahim's feedback on the first batch: scripts for Study Mode (MED-54), Work Mode (MED-55), Anxiety Ease (MED-56), Calm Mind & Weekend Reset (MED-57).
 - MED-21 Supabase migrations baseline — needs the database password; then apply MED-25/26/27.
 - Add the audio pipeline to CI.
@@ -50,7 +61,7 @@ Linear shows these as not started; confirm in Linear if any are already done.
 - ElevenLabs API key (MED-11) and confirm ElevenLabs + Suno plans include commercial use
 - Re-invite Sahar to GitHub; add Sahar to Linear
 - Connect the GitHub integration in Linear (Linear → Settings → Integrations → GitHub)
-- Create `app/.env` from `app/.env.example` with the Supabase publishable key (Supabase dashboard → Project Settings → API Keys)
+- **Supabase redirect allowlist** (2 minutes, needed before password-reset and confirmation emails can open the app): Supabase dashboard → Authentication → URL Configuration → "Redirect URLs" → Add URL → type `serenity://**` → Save.
 - Turn on branch protection: GitHub → Settings → Branches → add rule for `main` → require status check "Typecheck, lint, test"
 - For MED-21: Supabase database password (Project Settings → Database), entered by you when Claude runs `supabase db pull`
 - Vercel dashboard: confirm the latest web deploy succeeded
@@ -93,10 +104,13 @@ timing but cannot judge whether the voice sounds calming — that is the pilot
 
 ## Known gaps
 - GitHub CLI (`gh`) is not installed, so Claude can't open pull requests from the terminal yet; feature branches are merged into `main` locally.
-- Native app: Home, Explore, the theme page and the player exist; auth, onboarding, the paywall, Sleep and You do not. Never run on a device, so nothing about how it looks or sounds has been judged by a person.
+- Native app: Home, Explore, the theme page, the player, auth and onboarding exist; Settings, Breathe, Sleep, the Library and the Stats screens do not. Never run on a device, so nothing about how it looks or sounds has been judged by a person.
 - Player gaps: no lock-screen or notification controls yet (MED-35), no looping visual behind the cover, no favourite. A sleep timer set while the app is in the background cannot fire until JavaScript runs again — the robust version is native and belongs with MED-35.
 - Player audio is a labelled stand-in for every track until MED-29 (D25).
 - The catalog in the app is a placeholder module, not Supabase, and holds only the 10 Stress Relief tracks.
+- Auth gaps: no Sign in with Apple (MED-87), no change-password or delete-account screen (MED-44, MED-30). Until the redirect allowlist entry above exists, a reset email's link will not open the app.
+- The paywall shows placeholder prices and cannot take a payment (MED-67); every track is free meanwhile, so nothing is locked.
+- Onboarding answers are only on the device, so reinstalling the app asks the questions again (until MED-26 is applied).
 - No cover art: covers are tinted squares with the title's first letter until MED-61.
 - Audio: 3 legacy MP3s only; 0 of 50 planned tracks produced; pilot (MED-52) not done. No music beds yet.
 - Migrations are tested against a stub of Supabase's `auth` schema, not the real project.
