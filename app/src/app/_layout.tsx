@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 import { AuthProvider, useAuth } from '@/auth/auth-context';
 import { OnboardingProvider, useOnboarding } from '@/onboarding/onboarding-context';
 import { PlayerProvider } from '@/player/player-context';
+import { ProfileProvider } from '@/profile/profile-context';
 import colors from '@/theme/colors';
 import { fontAssets } from '@/theme/font-assets';
 
@@ -30,12 +31,14 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <OnboardingProvider>
-        <PlayerProvider>
-          <StatusBar style="light" />
-          <RootStack />
-        </PlayerProvider>
-      </OnboardingProvider>
+      <ProfileProvider>
+        <OnboardingProvider>
+          <PlayerProvider>
+            <StatusBar style="light" />
+            <RootStack />
+          </PlayerProvider>
+        </OnboardingProvider>
+      </ProfileProvider>
     </AuthProvider>
   );
 }
@@ -100,6 +103,7 @@ function RootStack() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="theme/[slug]" />
         <Stack.Screen name="breathe" />
+        <Stack.Screen name="settings" />
         {/* The player rises over the tabs and leaves the audio playing when dismissed (design §3). */}
         <Stack.Screen name="player" options={{ presentation: 'modal' }} />
       </Stack.Protected>

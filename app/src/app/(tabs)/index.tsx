@@ -7,6 +7,8 @@ import { Section } from '@/components/section';
 import { TrackTile } from '@/components/track-tile';
 import { freeTracks, tracksInTheme, type Track } from '@/data/catalog';
 import { greeting } from '@/lib/format';
+import { greetingName } from '@/profile/display-name';
+import { useProfile } from '@/profile/profile-context';
 import { useOnboarding } from '@/onboarding/onboarding-context';
 import { themeForPersona } from '@/onboarding/personas';
 
@@ -24,6 +26,8 @@ import { themeForPersona } from '@/onboarding/personas';
 export default function Home() {
   const router = useRouter();
   const { answers } = useOnboarding();
+  const { displayName } = useProfile();
+  const name = greetingName(displayName);
   const picked = themeForPersona(answers?.persona ?? null);
   const pickedTracks = picked === undefined ? [] : tracksInTheme(picked.slug);
 
@@ -31,7 +35,7 @@ export default function Home() {
   const stressRelief = tracksInTheme('stress-relief');
 
   return (
-    <Screen title={greeting()}>
+    <Screen title={name === null ? greeting() : `${greeting()}, ${name}`}>
       {picked === undefined || pickedTracks.length === 0 ? null : (
         <Section title={`Picked for you · ${picked.title}`}>
           <CoverRow tracks={pickedTracks} />

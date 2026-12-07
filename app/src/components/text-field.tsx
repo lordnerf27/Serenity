@@ -18,9 +18,14 @@ import { Caption, Secondary } from './text';
  * password on sign-up and the saved one on sign-in.
  */
 
-type Kind = 'email' | 'current-password' | 'new-password';
+type Kind = 'name' | 'email' | 'current-password' | 'new-password';
 
 const KINDS: Record<Kind, Partial<TextInputProps>> = {
+  name: {
+    autoCapitalize: 'words',
+    autoComplete: 'name',
+    textContentType: 'name',
+  },
   email: {
     keyboardType: 'email-address',
     autoCapitalize: 'none',
