@@ -7,7 +7,7 @@ Last updated: 2026-12-07 by Claude. Update at the end of every work session.
 - The rulebook for meditation scripts is written: tone of voice, structure, pacing and safe wording for anxiety. See `docs/content/BIBLE.md`.
 - The first 10 meditation scripts (Stress Relief) are drafted and ready for you to read in `docs/content/scripts/stress-relief/`.
 - The machine that turns a script into a finished track is built and tested. For now it uses a stand-in "voice" (noise), because the real voice needs your ElevenLabs key.
-- The database changes for the catalog, listening history and profiles are written and tested, but not switched on yet. They go live once the database password is available. You don't need to paste any SQL.
+- **The database changes are live** (7 Dec). Your Supabase project now has the three new tables for the catalog, the listening history and the play log, and six new columns on your profile for the onboarding answers and reminder settings. Nothing was dropped and no data was touched; the old web app still works. The app does not read from them yet — the catalog tables are empty until the real tracks are loaded into them.
 - **The app now has real screens.** Four tabs along the bottom (Home, Explore, Sleep, You), the Explore grid of five themes, and a theme page listing the ten Stress Relief tracks. Titles are in the rounded font you picked. Sleep and You say what is coming, because they need things not built yet. Nothing is faked: anything needing your listening history, your sign-in or the player is left out rather than filled with made-up numbers.
 - **The player works.** Tap any track and it plays for real: a bar above the tabs that keeps playing while you browse, and a full screen with the cover, a progress bar you can drag, skip back/forward 15 seconds, and a sleep timer. It keeps playing when the screen locks. No track has its own recording yet, so it plays one real track from the old app and says on screen that it is a stand-in.
 - **You can sign in now.** Welcome, create an account, sign in, "forgot my password", and a
@@ -34,13 +34,13 @@ Last updated: 2026-12-07 by Claude. Update at the end of every work session.
 - MED-15 Linear project, milestones, labels, tasks (15 Nov)
 - MED-16 Repo synced and cleaned; old HANDOFF.md archived to `docs/archive/` (5 Dec)
 - `profiles` table created in Supabase (5 Dec, see D13)
+- MED-25 `themes` + `tracks`, MED-27 `plays`, MED-26 `profiles` columns — **applied to the live database 7 Dec** via `supabase db push` over the session pooler. Verified by reading the schema before and after: three tables added (`themes`, `tracks`, `plays`), six columns added to `profiles`, nothing dropped, RLS on all six tables, 6 policies became 11, migration history now records all three. The legacy web app still serves (HTTP 200) and `sessions` still reads.
 - `app/.env` created locally (7 Dec) with the project URL and the public anon key read from the deployed legacy web app's own bundle, then checked against Supabase (HTTP 200). It is gitignored and never committed. Replace it with the current publishable key from Project Settings → API Keys if you would rather.
 
 ## In review (waiting on Ibrahim)
 - MED-32 UX design pass — `docs/design/README.md`: screen map (4 tabs: Home, Explore, Sleep, You), text wireframes for every screen, visual style (colour usage with checked contrast ratios, type, spacing, motion, icons, cover art per theme). Section 4 lists 5 decisions for Ibrahim.
 - MED-48 Content bible — `docs/content/BIBLE.md`: voice, four-part structure, script file format with `[N]` pause markers, pacing and word budgets, avoid-list, safe wording for anxiety/panic, theme tone notes, review checklist.
 - MED-53 Stress Relief scripts (10) — `docs/content/scripts/stress-relief/`. All pass the pipeline's format check; estimated runtimes within 5% of target; the 20-min track built end-to-end (20:11, −16.2 LUFS). Three tracks are below the bible's word ranges (they lean on silence); the pilot decides. `bed: tbd` until music beds exist.
-- MED-25 `themes` + `tracks` migration, MED-27 `plays` migration (+ legacy copy script), MED-26 `profiles` columns migration — in `supabase/migrations/`, **not applied**. Tested in PGlite (real Postgres in Node) with a stubbed `auth` schema: 20 checks for catalog/plays incl. RLS, 7 for profiles. Not yet run against the real project. Applied by Claude after the MED-21 baseline (D18).
 
 ## In progress
 - MED-37 Catalog screens — **done so far**: the four-tab shell (`expo-router/tabs`), Home, Explore, the theme page, Nunito + Inter loaded behind the splash screen, a shared type scale in `src/components/text.tsx`, and `src/data/catalog.ts` holding the ten real Stress Relief tracks in the shape of the `themes`/`tracks` tables. `npm run check` green (typecheck, lint, 18 tests); both bundles export; the five font faces were verified present in the export by content hash. **Remaining**: Sleep list (needs MED-62), length filters and per-track progress (need the other scripts and MED-38), and reading from Supabase instead of the placeholder module (needs MED-21/25 applied). Track rows became pressable with MED-36. The Breathe screen is **done** (`5cb3fad`): three patterns in `src/breathe/patterns.ts`, whose timing is derived from a timestamp rather than counted up, so a hold does not drift; the circle is animated with React Native's own `Animated` off the JS thread, and Reduce Motion is honoured. Home has the wireframe's "Need a minute?" entry. Missing: the light haptic tap at the end of a cycle (needs expo-haptics and a real phone to judge).
@@ -57,7 +57,7 @@ Last updated: 2026-12-07 by Claude. Update at the end of every work session.
 ## Next (Claude)
 - Next screens, none of which need a key: the Breathe exercise and the Settings screen (MED-44).
 - After Ibrahim's feedback on the first batch: scripts for Study Mode (MED-54), Work Mode (MED-55), Anxiety Ease (MED-56), Calm Mind & Weekend Reset (MED-57).
-- MED-21 Supabase migrations baseline — needs the database password; then apply MED-25/26/27.
+- Seed `themes` and `tracks` from `app/src/data/catalog.ts`, then switch the app from the placeholder catalog module to Supabase; move the onboarding answers off the device into `profiles` (D27).
 
 ## Waiting on Ibrahim
 Linear shows these as not started; confirm in Linear if any are already done.
@@ -70,7 +70,7 @@ Linear shows these as not started; confirm in Linear if any are already done.
 - Connect the GitHub integration in Linear (Linear → Settings → Integrations → GitHub)
 - **Supabase redirect allowlist** (2 minutes, needed before password-reset and confirmation emails can open the app): Supabase dashboard → Authentication → URL Configuration → "Redirect URLs" → Add URL → type `serenity://**` → Save.
 - Turn on branch protection: GitHub → Settings → Branches → add rule for `main` → require the status checks "Typecheck, lint, test" (the app) and "Typecheck and test" (the audio pipeline)
-- For MED-21: Supabase database password (Project Settings → Database), entered by you when Claude runs `supabase db pull`
+- **Rotate the database password.** It was pasted into a chat transcript on 7 Dec to apply the migrations, which are now applied and need it no more: Project Settings → Database → Reset database password. Nothing in the app uses it — the app and the web app use API keys.
 - Vercel dashboard: confirm the latest web deploy succeeded
 
 ## Audio tooling — verified 7 Dec (read before planning content work)
@@ -117,10 +117,11 @@ timing but cannot judge whether the voice sounds calming — that is the pilot
 - The catalog in the app is a placeholder module, not Supabase, and holds only the 10 Stress Relief tracks.
 - Auth gaps: no Sign in with Apple (MED-87), no change-password or delete-account screen (MED-44, MED-30). Until the redirect allowlist entry above exists, a reset email's link will not open the app.
 - The paywall shows placeholder prices and cannot take a payment (MED-67); every track is free meanwhile, so nothing is locked.
-- Onboarding answers are only on the device, so reinstalling the app asks the questions again (until MED-26 is applied).
+- Onboarding answers are still only on the device, so reinstalling the app asks the questions again. The columns now exist, so this is a change in `app/src/onboarding/onboarding-store.ts` rather than a blocked one.
 - No cover art: covers are tinted squares with the title's first letter until MED-61.
 - Audio: 3 legacy MP3s only; 0 of 50 planned tracks produced; pilot (MED-52) not done. No music beds yet.
-- Migrations are tested against a stub of Supabase's `auth` schema, not the real project.
+- **MED-21's baseline snapshot is not done.** The Supabase CLI runs `pg_dump` inside Docker, and Docker is not installed on Ibrahim's PC, so `db pull` and `db dump` both fail. The migrations are now under CLI management (the history table exists and records all three), but the files in `supabase/migrations/` do not yet describe the pre-existing tables (`profiles`, `sessions`, `push_subscriptions`), so the database could not be rebuilt from the repo alone.
+- The app still reads the placeholder catalog module, and `themes`/`tracks` in the database are empty — the rows have to be seeded before the switch is worth making.
 
 ## Legacy web app (`src/`)
 Live at https://serenity-pi-three.vercel.app. Production build passes (checked 5 Dec). Features: auth incl. password reset, onboarding with display name, 6 themes / 31 sessions (3 with audio), breathing, 8 sleep sounds (no audio), player with lock-screen controls and sleep timer, session history, streak and mood tracking, daily reminders (in-app + web push), profile and settings page.
