@@ -64,3 +64,35 @@ export function sleepStopPosition(timer: SleepTimer, positionSeconds: number): n
   const from = Number.isFinite(positionSeconds) && positionSeconds > 0 ? positionSeconds : 0;
   return from + timer * 60;
 }
+
+/**
+ * How long the sleep timer spends fading the audio out (MED-35).
+ *
+ * The fade ends *at* the chosen time rather than starting there, so "20 min" means twenty
+ * minutes of listening. Ten seconds to match the fade the audio pipeline puts on the end of
+ * every track (`content/pipeline/src/mix.ts`), so the two never sound like different apps.
+ */
+export const SLEEP_FADE_SECONDS = 10;
+
+/**
+ * Where the fade begins, in the track's timeline, for a timer that stops at `stopPosition`.
+ *
+ * Never before the current position matters: a timer set with less than the fade left simply
+ * fades from wherever it is, rather than jumping the volume down.
+ */
+export function fadeStartPosition(stopPosition: number): number {
+  return Math.max(0, stopPosition - SLEEP_FADE_SECONDS);
+}
+
+/**
+ * The volume for a fade that is `secondsIntoFade` old, from 1 down to 0.
+ *
+ * Linear in amplitude, which is what ffmpeg's `afade` does by default and therefore what the
+ * end of every track already sounds like.
+ */
+export function fadeVolume(secondsIntoFade: number, fadeSeconds = SLEEP_FADE_SECONDS): number {
+  if (!Number.isFinite(fadeSeconds) || fadeSeconds <= 0) return 0;
+  if (!Number.isFinite(secondsIntoFade) || secondsIntoFade <= 0) return 1;
+  if (secondsIntoFade >= fadeSeconds) return 0;
+  return 1 - secondsIntoFade / fadeSeconds;
+}

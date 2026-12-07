@@ -1,5 +1,8 @@
 import {
   clampPosition,
+  fadeStartPosition,
+  fadeVolume,
+  SLEEP_FADE_SECONDS,
   progressFraction,
   remainingSeconds,
   seekTarget,
@@ -102,5 +105,37 @@ describe('the design constants', () => {
   it('skips by 15 seconds and offers the five timer lengths from the design', () => {
     expect(SKIP_SECONDS).toBe(15);
     expect(SLEEP_TIMER_MINUTES).toEqual([10, 20, 30, 45, 60]);
+  });
+});
+
+describe('the sleep timer fade (MED-35)', () => {
+  it('ends the fade at the chosen time, so "20 min" means twenty minutes', () => {
+    const stopAt = sleepStopPosition(20, 0);
+    expect(stopAt).toBe(1200);
+    expect(fadeStartPosition(1200)).toBe(1200 - SLEEP_FADE_SECONDS);
+  });
+
+  it('fades from wherever it is when there is less than a fade left', () => {
+    expect(fadeStartPosition(4)).toBe(0);
+    expect(fadeStartPosition(0)).toBe(0);
+  });
+
+  it('runs from full volume to silence', () => {
+    expect(fadeVolume(0)).toBe(1);
+    expect(fadeVolume(SLEEP_FADE_SECONDS / 2)).toBeCloseTo(0.5);
+    expect(fadeVolume(SLEEP_FADE_SECONDS)).toBe(0);
+  });
+
+  it('never leaves the 0–1 range the audio module accepts', () => {
+    for (const seconds of [-5, -0.1, 0, 1, 9.9, 10, 60, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const volume = fadeVolume(seconds);
+      expect(volume).toBeGreaterThanOrEqual(0);
+      expect(volume).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('is silent rather than loud if the fade length is ever nonsense', () => {
+    expect(fadeVolume(1, 0)).toBe(0);
+    expect(fadeVolume(1, Number.NaN)).toBe(0);
   });
 });

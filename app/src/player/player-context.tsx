@@ -1,4 +1,9 @@
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import {
+  requestNotificationPermissionsAsync,
+  setAudioModeAsync,
+  useAudioPlayer,
+  useAudioPlayerStatus,
+} from 'expo-audio';
 import {
   createContext,
   useCallback,
@@ -9,11 +14,19 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { Platform } from 'react-native';
 
 import type { Track } from '@/data/catalog';
 
 import { resolveAudio } from './audio-source';
-import { clampPosition, sleepStopPosition, type SleepTimer } from './player-math';
+import { LOCK_SCREEN_OPTIONS, lockScreenMetadata } from './lock-screen';
+import {
+  clampPosition,
+  fadeStartPosition,
+  sleepStopPosition,
+  type SleepTimer,
+} from './player-math';
+import { startSleepFade, type SleepFade } from './sleep-fade';
 
 /**
  * One audio player for the whole app.
@@ -28,8 +41,10 @@ import { clampPosition, sleepStopPosition, type SleepTimer } from './player-math
  *
  * API facts verified against the installed `expo-audio` 58.0.12 type declarations rather than
  * the docs (AGENTS.md): `useAudioPlayer(source, { updateInterval })`, `player.replace(source)`,
- * `player.seekTo(seconds)`, and an `AudioStatus` carrying `currentTime`, `duration`, `playing`,
- * `isLoaded`, `isBuffering` and `error`.
+ * `player.seekTo(seconds)`, an `AudioStatus` carrying `currentTime`, `duration`, `playing`,
+ * `isLoaded`, `isBuffering` and `error`, and for MED-35 `setActiveForLockScreen(active,
+ * metadata, options)`, `updateLockScreenMetadata`, `clearLockScreenControls` and a settable
+ * `volume`.
  */
 
 type PlayerValue = {
@@ -72,11 +87,27 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
    * needs nothing here — the track ending *is* the timer.
    *
    * Measured in the audio's own timeline, not the wall clock, so pausing for a while does not
-   * eat the timer, and no background timer is needed. A timer set while the app is in the
-   * background cannot fire until JavaScript runs again — the robust version of that is native
-   * and belongs with the lock-screen controls (MED-35).
+   * eat the timer, and no background timer is needed: while audio plays, the status updates that
+   * drive this keep arriving. Unverified on a real phone, which is the part of MED-35 that needs
+   * a development build — if either OS suspends JavaScript during background playback, the fade
+   * cannot run until the app is opened again.
    */
   const stopAtRef = useRef<number | null>(null);
+
+  /** The running sleep-timer fade, or null when nothing is fading. */
+  const fadeRef = useRef<SleepFade | null>(null);
+  /**
+   * Whether this player already owns the lock screen. Claimed on the first track rather than at
+   * mount: until something is playing there is nothing to show, and the claim is what creates the
+   * Android media notification.
+   */
+  const ownsLockScreenRef = useRef(false);
+
+  /** Stops a fade in progress and puts the volume back, so the next play is not silent. */
+  const cancelFade = useCallback(() => {
+    fadeRef.current?.cancel();
+    fadeRef.current = null;
+  }, []);
 
   // Keep playing when the screen locks or the app goes to the background, and over the silent
   // switch: a meditation stops being useful if it stops when the phone does. `doNotMix` so other
@@ -94,6 +125,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const openTrack = useCallback(
     (next: Track) => {
+      cancelFade();
       setTrack(next);
       // A timer set for the evening survives the choice of track, but its stop position belongs
       // to the track it was set in, so it is measured again from the start of the new one.
@@ -101,8 +133,24 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       player.replace(resolveAudio(next).uri);
       // Safe before the file has loaded: both platforms start as soon as it is ready.
       player.play();
+
+      const metadata = lockScreenMetadata(next);
+      if (ownsLockScreenRef.current) {
+        player.updateLockScreenMetadata(metadata);
+        return;
+      }
+      ownsLockScreenRef.current = true;
+      player.setActiveForLockScreen(true, metadata, LOCK_SCREEN_OPTIONS);
+      if (Platform.OS === 'android') {
+        // Android 13+ shows no media notification without this permission, and on Android that
+        // notification is what keeps background playback alive past about three minutes. Not
+        // awaited: playback must not wait on a dialog, and a refusal only costs the controls.
+        requestNotificationPermissionsAsync().catch((reason: unknown) => {
+          console.warn('Could not ask about notifications', reason);
+        });
+      }
     },
-    [player, sleepTimer],
+    [cancelFade, player, sleepTimer],
   );
 
   const togglePlay = useCallback(() => {
@@ -129,21 +177,47 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const setSleepTimer = useCallback(
     (timer: SleepTimer) => {
+      // Changing or clearing the timer part-way through its fade puts the volume back.
+      cancelFade();
       setTimer(timer);
       stopAtRef.current = sleepStopPosition(timer, status.currentTime);
     },
-    [status.currentTime],
+    [cancelFade, status.currentTime],
   );
 
-  // Stop at the sleep timer's position. Driven by the status updates rather than a timeout, so
-  // it stays accurate across pauses and seeks.
+  // Fade out and stop at the sleep timer's position. Which position that is comes from the
+  // playback status rather than a timeout, so it stays right across pauses and seeks; the fade
+  // itself runs in `sleep-fade.ts`, for the reasons given there.
+  //
+  // The fade *ends* at the chosen time rather than starting there, so "20 min" means twenty
+  // minutes of listening.
   useEffect(() => {
     const stopAt = stopAtRef.current;
-    if (stopAt === null || !status.playing || status.currentTime < stopAt) return;
-    stopAtRef.current = null;
-    setTimer(null);
-    player.pause();
-  }, [player, status.currentTime, status.playing]);
+    if (stopAt === null) return;
+    if (!status.playing) {
+      // Paused by hand, or by an interruption. Putting the volume back means resuming is not
+      // silent; the timer itself is left alone, so it picks up where the listening did.
+      cancelFade();
+      return;
+    }
+    if (status.currentTime < fadeStartPosition(stopAt) || fadeRef.current !== null) return;
+
+    fadeRef.current = startSleepFade(player, () => {
+      fadeRef.current = null;
+      stopAtRef.current = null;
+      setTimer(null);
+    });
+  }, [cancelFade, player, status.currentTime, status.playing]);
+
+  // Hand the lock screen back when the player goes away, so the phone does not keep showing a
+  // track for an app that has stopped.
+  useEffect(
+    () => () => {
+      cancelFade();
+      player.clearLockScreenControls();
+    },
+    [cancelFade, player],
+  );
 
   const value = useMemo<PlayerValue>(
     () => ({
