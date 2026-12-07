@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { View, type TextInputInstance } from 'react-native';
+import { Switch, View, type TextInputInstance } from 'react-native';
 
 import { useAuth } from '@/auth/auth-context';
 import { confirmationProblem, passwordProblem, MIN_PASSWORD_LENGTH } from '@/auth/auth-validate';
@@ -9,20 +9,26 @@ import { Notice } from '@/components/notice';
 import { ScreenScroll } from '@/components/screen';
 import { Caption, ScreenTitle, SectionTitle, Secondary } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { TimeStepper } from '@/components/time-stepper';
 import { displayNameProblem } from '@/profile/display-name';
 import { useProfile } from '@/profile/profile-context';
+import {
+  DEFAULT_REMINDER_TIME,
+  reminderTimeLabel,
+  type ReminderTime,
+} from '@/reminders/reminder-time';
+import colors from '@/theme/colors';
 
 /**
  * Settings (MED-44), with the parts that have something behind them.
  *
- * Here: your name, your email, changing your password, and signing out. Each is wired to
- * something real today.
+ * Here: your name, the daily reminder, your email, changing your password, and signing out. Each
+ * is wired to something real today.
  *
- * Not here, and deliberately not as rows that do nothing: the daily reminder (needs the
- * notifications, MED-43), the subscription and "restore purchases" (need RevenueCat, MED-67),
- * Support, Privacy and Terms (need the documents, MED-75), and "delete account", which needs the
- * backend that actually deletes the data (MED-30) — a delete button that does not delete is the
- * worst possible thing to put on this screen.
+ * Not here, and deliberately not as rows that do nothing: the subscription and "restore
+ * purchases" (need RevenueCat, MED-67), Support, Privacy and Terms (need the documents, MED-75),
+ * and "delete account", which needs the backend that actually deletes the data (MED-30) — a
+ * delete button that does not delete is the worst possible thing to put on this screen.
  */
 export default function SettingsScreen() {
   return (
@@ -32,6 +38,9 @@ export default function SettingsScreen() {
 
       <View className="mt-8">
         <NameSection />
+      </View>
+      <View className="mt-10">
+        <ReminderSection />
       </View>
       <View className="mt-10">
         <AccountSection />
@@ -104,6 +113,73 @@ function NameSection() {
         disabled={!changed || isLoading}
         onPress={() => void save()}
       />
+    </View>
+  );
+}
+
+/**
+ * The daily reminder (MED-43), which this phone delivers — no server is involved.
+ *
+ * The switch reflects what the phone will actually do, not what the account asked for: if the
+ * notification permission is refused the switch goes back to off and says why, because a switch
+ * that is on and a reminder that never arrives is worse than no switch.
+ *
+ * The time follows the same shape as the name above it — change it, then save it — so that one
+ * tap of the stepper is not one write to the database and one reschedule on the phone.
+ */
+function ReminderSection() {
+  const { reminder, isLoading, saveReminder } = useProfile();
+
+  const [draft, setDraft] = useState<ReminderTime | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const enabled = reminder !== null;
+  // Null draft means "not touched", so the stepper shows the saved time once it arrives instead
+  // of being stuck with whatever was there when this screen first rendered.
+  const time = draft ?? reminder ?? DEFAULT_REMINDER_TIME;
+  const timeChanged =
+    reminder !== null && (time.hour !== reminder.hour || time.minute !== reminder.minute);
+
+  async function save(next: ReminderTime | null) {
+    setProblem(null);
+    setBusy(true);
+    const failure = await saveReminder(next);
+    setBusy(false);
+    if (failure === null) setDraft(null);
+    else setProblem(failure);
+  }
+
+  return (
+    <View>
+      <SectionTitle>Daily reminder</SectionTitle>
+      <Caption className="mb-4 mt-1">
+        A gentle nudge at the same time each day, from this phone. Nothing is sent to you by email.
+      </Caption>
+
+      {problem === null ? null : <Notice tone="error" message={problem} />}
+
+      <View className="min-h-[56px] flex-row items-center justify-between rounded-2xl bg-bg-raised px-4">
+        <Secondary className="text-text-primary">
+          {enabled ? reminderTimeLabel(reminder) : 'Off'}
+        </Secondary>
+        <Switch
+          value={enabled}
+          disabled={busy || isLoading}
+          onValueChange={(on) => void save(on ? time : null)}
+          trackColor={{ false: colors.bg.overlay, true: colors.accent.strong }}
+          thumbColor={colors.text.primary}
+          accessibilityLabel="Daily reminder"
+        />
+      </View>
+
+      <View className="mt-3">
+        <TimeStepper value={time} onChange={setDraft} disabled={busy || isLoading} />
+      </View>
+
+      {timeChanged ? (
+        <PrimaryButton label="Save time" busy={busy} onPress={() => void save(time)} />
+      ) : null}
     </View>
   );
 }
