@@ -2,19 +2,21 @@ import '../global.css';
 
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import type { Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { AuthProvider, useAuth } from '@/auth/auth-context';
+import { OnboardingProvider, useOnboarding } from '@/onboarding/onboarding-context';
 import { PlayerProvider } from '@/player/player-context';
 import colors from '@/theme/colors';
 import { fontAssets } from '@/theme/font-assets';
 
-// Hold the splash screen until the fonts are registered and the stored session has been read, so
-// no screen renders in a fallback face and nobody who is already signed in is shown a flash of
-// the welcome screen. Rejects only if the splash screen is already hidden, which is not worth
-// surfacing.
+// Hold the splash screen until the fonts are registered and the stored session and answers have
+// been read, so no screen renders in a fallback face and nobody who is already signed in is shown
+// a flash of the welcome screen. Rejects only if the splash screen is already hidden, which is not
+// worth surfacing.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
@@ -28,26 +30,32 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <PlayerProvider>
-        <StatusBar style="light" />
-        <RootStack />
-      </PlayerProvider>
+      <OnboardingProvider>
+        <PlayerProvider>
+          <StatusBar style="light" />
+          <RootStack />
+        </PlayerProvider>
+      </OnboardingProvider>
     </AuthProvider>
   );
 }
 
 /**
- * Which half of the app exists, decided in one place.
+ * Which part of the app exists, decided in one place.
  *
- * `Stack.Protected` renders only the screens whose guard holds and redirects anything else, so
- * there is no screen anywhere that has to check "am I allowed to be here" — and no window in
- * which a signed-out person can reach a signed-in route by a share link or a notification.
+ * `Stack.Protected` renders only the screens whose guard holds and redirects anything else, so no
+ * screen has to check "am I allowed to be here" for itself — and there is no window in which a
+ * share link or a notification reaches a signed-in route while signed out, or skips onboarding.
  *
- * The three guards are mutually exclusive and cover every case, so one of them always matches:
- * mid-password-reset, signed in, or signed out.
+ * The four guards are mutually exclusive and cover every state, so exactly one matches:
+ * mid-password-reset, signed in and not yet asked the questions, signed in and done, signed out.
+ * `destination` is the single answer to "where should this person be", which every guard redirects
+ * to — written once, so no two guards can send someone back and forth between them.
  */
 function RootStack() {
-  const { isLoading, signedIn, resettingPassword } = useAuth();
+  const { isLoading: authLoading, signedIn, resettingPassword } = useAuth();
+  const { isLoading: answersLoading, needed: onboardingNeeded } = useOnboarding();
+  const isLoading = authLoading || answersLoading;
 
   useEffect(() => {
     if (!isLoading) {
@@ -60,19 +68,34 @@ function RootStack() {
     return null;
   }
 
+  const destination: Href = resettingPassword
+    ? '/reset-password'
+    : !signedIn
+      ? '/welcome'
+      : onboardingNeeded
+        ? '/reason'
+        : '/';
+
   return (
     <Stack
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg.base } }}
     >
-      {/* A reset link signs you in, so this has to win over the signed-in screens: without it
-          the app would drop you on Home having forgotten why you opened the email. */}
-      <Stack.Protected guard={resettingPassword} redirectTo={signedIn ? '/' : '/welcome'}>
+      {/* A reset link signs you in, so this has to win over everything else: without it the app
+          would drop you on Home having forgotten why you opened the email. */}
+      <Stack.Protected guard={resettingPassword} redirectTo={destination}>
         <Stack.Screen name="reset-password" />
       </Stack.Protected>
 
       <Stack.Protected
-        guard={signedIn && !resettingPassword}
-        redirectTo={resettingPassword ? '/reset-password' : '/welcome'}
+        guard={signedIn && !resettingPassword && onboardingNeeded}
+        redirectTo={destination}
+      >
+        <Stack.Screen name="(onboarding)" />
+      </Stack.Protected>
+
+      <Stack.Protected
+        guard={signedIn && !resettingPassword && !onboardingNeeded}
+        redirectTo={destination}
       >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="theme/[slug]" />
@@ -80,10 +103,7 @@ function RootStack() {
         <Stack.Screen name="player" options={{ presentation: 'modal' }} />
       </Stack.Protected>
 
-      <Stack.Protected
-        guard={!signedIn && !resettingPassword}
-        redirectTo={resettingPassword ? '/reset-password' : '/'}
-      >
+      <Stack.Protected guard={!signedIn && !resettingPassword} redirectTo={destination}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
     </Stack>
