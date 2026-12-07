@@ -1,0 +1,38 @@
+name: Pipeline CI
+
+# The audio pipeline, checked on a clean machine the way the app is (MED-19).
+#
+# It shells out to ffmpeg and ffprobe, which the GitHub runner image does not carry, so they are
+# installed first. No API keys: the tests build a track with the pipeline's stand-in voice (noise),
+# which is the whole point of having one — the real ElevenLabs voice needs a key (MED-11) and
+# would cost credits on every push.
+on:
+  pull_request:
+    paths: ['content/pipeline/**', '.github/workflows/pipeline-ci.yml']
+  push:
+    branches: [main]
+    paths: ['content/pipeline/**', '.github/workflows/pipeline-ci.yml']
+
+jobs:
+  check:
+    name: Typecheck and test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: content/pipeline
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install ffmpeg and ffprobe
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version | head -1
+          ffprobe -version | head -1
+        working-directory: .
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: content/pipeline/package-lock.json
+      - run: npm ci
+      - run: npm run check
