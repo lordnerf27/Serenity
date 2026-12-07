@@ -1,11 +1,17 @@
 name: App CI
 
+# Runs on every pull request and every push to main, with no `paths:` filter — read this before
+# adding one back.
+#
+# This check is required by the `main` ruleset, and GitHub treats a workflow that was never
+# triggered as a check that is still *expected*, not one that passed. A `paths:` filter therefore
+# deadlocks everything outside those paths: a docs-only pull request would never receive this
+# check and so could never be merged, and a direct push to main is rejected for the same reason
+# (D31). Two short jobs per pull request costs far less than a branch nobody can merge.
 on:
   pull_request:
-    paths: ['app/**', '.github/workflows/app-ci.yml']
   push:
     branches: [main]
-    paths: ['app/**', '.github/workflows/app-ci.yml']
 
 jobs:
   check:

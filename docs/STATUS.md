@@ -69,6 +69,9 @@ Linear shows these as not started; confirm in Linear if any are already done.
   longer stops what it was added to stop: a broken commit can still reach `main`.** The fix is the
   pull-request workflow in MED-88, which needs `gh` installed and signed in (one time) and the bypass
   removed afterwards. Raise this with Ibrahim in any session where it has not been done.
+  Half of MED-88 is now done without him: both CI workflows lost their `paths:` filters (7 Dec, D31),
+  so a pull request of any kind can now collect both required checks. Before that, a docs-only pull
+  request could never have been merged even with the rule working as intended.
 - Review: MED-32 design (5 questions), MED-48 content bible, MED-53 scripts. Four of the five design questions answered 7 Dec (D22): four tabs, paywall after onboarding, 5 free-forever tracks, rounded headings (Nunito) + Inter body. **All five design questions are now answered**: question 5 (cover art) answered 7 Dec — a mix of scenes and abstract covers, held together by one fixed treatment (D28). MED-61 is unblocked.
 - Apple Developer account ($99/yr) and Google Play developer account ($25); both take days to approve
 - Pick the app name from the shortlist (LAUNCH_PLAN.md §2); buy the domain
