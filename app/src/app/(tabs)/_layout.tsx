@@ -1,7 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Tabs } from 'expo-router/tabs';
+import { BottomTabBar, Tabs } from 'expo-router/tabs';
 import type { ComponentProps } from 'react';
 
+import { MiniPlayer } from '@/components/mini-player';
 import colors from '@/theme/colors';
 import fonts from '@/theme/fonts';
 
@@ -26,6 +27,14 @@ function tabIcon(name: FeatherName) {
 export default function TabsLayout() {
   return (
     <Tabs
+      // The mini-player is part of the tab bar rather than a floating overlay, so it sits exactly
+      // on top of it on every device without hard-coding the bar's height (MED-36).
+      tabBar={(props) => (
+        <>
+          <MiniPlayer />
+          <BottomTabBar {...props} />
+        </>
+      )}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: activeTint,

@@ -34,6 +34,11 @@ export type Track = {
   /** False only for the free-forever track in each theme (D22). */
   premium: boolean;
   sortOrder: number;
+  /**
+   * The finished recording. Null until the track is produced and uploaded (MED-29), which is
+   * every track today — see `src/player/audio-source.ts` for what the player does meanwhile.
+   */
+  audioUrl: string | null;
 };
 
 export const themes: Theme[] = [
@@ -74,7 +79,7 @@ export const themes: Theme[] = [
   },
 ];
 
-const stressRelief: Omit<Track, 'themeSlug'>[] = [
+const stressRelief: Omit<Track, 'themeSlug' | 'audioUrl'>[] = [
   {
     slug: 'two-minute-exhale',
     title: 'Two-Minute Exhale',
@@ -160,6 +165,9 @@ const stressRelief: Omit<Track, 'themeSlug'>[] = [
 export const tracks: Track[] = stressRelief.map((track) => ({
   ...track,
   themeSlug: 'stress-relief',
+  // Set together, not per track, because not one of them has been recorded yet. Once they are,
+  // the URLs come from the `tracks` table rather than from here.
+  audioUrl: null,
 }));
 
 export function findTheme(slug: string): Theme | undefined {

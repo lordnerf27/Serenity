@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { PlayerProvider } from '@/player/player-context';
 import colors from '@/theme/colors';
 import { fontAssets } from '@/theme/font-assets';
 
@@ -29,11 +30,14 @@ export default function RootLayout() {
   }
 
   return (
-    <>
+    <PlayerProvider>
       <StatusBar style="light" />
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg.base } }}
-      />
-    </>
+      >
+        {/* The player rises over the tabs and leaves the audio playing when dismissed (design §3). */}
+        <Stack.Screen name="player" options={{ presentation: 'modal' }} />
+      </Stack>
+    </PlayerProvider>
   );
 }

@@ -1,21 +1,25 @@
-import { View } from 'react-native';
+import { Pressable } from 'react-native';
 
 import type { Track } from '@/data/catalog';
 import { findTheme } from '@/data/catalog';
 import { formatDuration } from '@/lib/format';
+import { useOpenTrack } from '@/player/use-open-track';
 
 import { Cover } from './cover';
 import { Caption, Secondary } from './text';
 
-/**
- * A track in a horizontal row on Home. Not pressable yet, for the reason given in track-row.tsx:
- * the player is MED-36.
- */
+/** A track in a horizontal row on Home. Tapping it starts the track and opens the player. */
 export function TrackTile({ track }: { track: Track }) {
   const theme = findTheme(track.themeSlug);
+  const openTrack = useOpenTrack();
 
   return (
-    <View className="w-32">
+    <Pressable
+      className="w-32 active:opacity-70"
+      accessibilityRole="button"
+      accessibilityLabel={`${track.title}, ${formatDuration(track.durationSeconds)}`}
+      onPress={() => openTrack(track)}
+    >
       <Cover themeSlug={track.themeSlug} label={track.title} className="h-32 w-32" />
       <Secondary className="mt-2 text-text-primary" numberOfLines={2}>
         {track.title}
@@ -24,6 +28,6 @@ export function TrackTile({ track }: { track: Track }) {
         {theme ? `${theme.title} · ` : ''}
         {formatDuration(track.durationSeconds)}
       </Caption>
-    </View>
+    </Pressable>
   );
 }

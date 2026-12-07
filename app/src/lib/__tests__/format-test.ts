@@ -1,4 +1,4 @@
-import { formatDuration, greeting } from '../format';
+import { formatClock, formatDuration, greeting } from '../format';
 
 describe('formatDuration', () => {
   it('reads whole minutes', () => {
@@ -13,6 +13,27 @@ describe('formatDuration', () => {
 
   it('never reads as zero', () => {
     expect(formatDuration(10)).toBe('1 min');
+  });
+});
+
+describe('formatClock', () => {
+  it('reads as a clock on the scrubber', () => {
+    expect(formatClock(252)).toBe('4:12');
+    expect(formatClock(0)).toBe('0:00');
+    expect(formatClock(1200)).toBe('20:00');
+  });
+
+  it('pads the seconds', () => {
+    expect(formatClock(65)).toBe('1:05');
+  });
+
+  it('truncates rather than rounding, so 0:59 never reads as 1:00', () => {
+    expect(formatClock(59.9)).toBe('0:59');
+  });
+
+  it('shows 0:00 for the values an unloaded player reports', () => {
+    expect(formatClock(-1)).toBe('0:00');
+    expect(formatClock(Number.NaN)).toBe('0:00');
   });
 });
 
