@@ -387,4 +387,4 @@ Ibrahim, reply on MED-32 in Linear (or tell Claude) with your picks:
 2. **Paywall placement**: show the trial offer at the end of onboarding (recommended, matches the plan), or only when a locked track is tapped?
 3. **Free tracks after the trial**: keep a few tracks free forever (e.g. the shortest track in each theme, 5 total) so non-subscribers still get value? Recommended: yes.
 4. **Typeface**: Inter everywhere (recommended, matches the web app), or a rounded face for headings?
-5. **Cover art direction**: the "night room / window" scenes above, or something else (abstract gradients, nature photos)?
+5. ~~**Cover art direction**: the "night room / window" scenes above, or something else (abstract gradients, nature photos)?~~ **Answered 7 Dec: a mix** — scenes by default, abstract where a scene would be forced, held together by one fixed treatment (theme tint, same grain, same light, no text, 1:1, readable at 56px). See D28.
