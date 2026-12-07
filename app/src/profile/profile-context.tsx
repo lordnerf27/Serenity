@@ -9,14 +9,15 @@ import { normalizeDisplayName } from './display-name';
 /**
  * The signed-in person's row in `profiles`.
  *
- * Only `display_name` for now, because that is the only column of that table the app has anything
- * to say about: `avatar_emoji` waits for a picker, and the onboarding and reminder columns are
- * written but unapplied (MED-26, D27). The row itself is created by the `on_auth_user_created`
+ * Only `display_name` here, because that is all of the table this context is about:
+ * `avatar_emoji` waits for a picker, the onboarding columns belong to `onboarding-store.ts`, and
+ * the reminder columns wait for MED-43. The row itself is created by the `on_auth_user_created`
  * trigger at sign-up (D13), so this never inserts — it reads and updates.
  *
- * Verified live on 7 Dec rather than taken from the docs: `select=display_name` on `profiles`
- * answers 200 and `select=persona` answers 400, so the table has the old columns and not the new
- * ones.
+ * Verified live rather than taken from the docs: every column this app uses — `display_name`,
+ * `persona`, `goals`, `onboarding_completed_at`, `reminder_enabled`, `reminder_time`,
+ * `timezone` — answers 200 through the REST API as of 7 Dec, after the migrations were applied
+ * (D29).
  *
  * Like the onboarding answers, what has been read is tagged with the account it was read for, so
  * signing in as someone else cannot show the previous person's name for a frame.
