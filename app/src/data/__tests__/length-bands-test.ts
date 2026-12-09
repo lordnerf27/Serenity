@@ -1,4 +1,6 @@
-import { tracks } from '../catalog';
+import { testCatalog } from '@/test-support/catalog-fixture';
+
+import { meditationTracks } from '../catalog';
 import { bandOfSeconds, LENGTH_BANDS, tracksInBand } from '../length-bands';
 
 describe('bandOfSeconds', () => {
@@ -26,22 +28,26 @@ describe('bandOfSeconds', () => {
 
 describe('tracksInBand', () => {
   it('finds tracks shortest first', () => {
-    const lengths = tracksInBand('medium').map((track) => track.durationSeconds);
+    const lengths = tracksInBand(testCatalog, 'medium').map((track) => track.durationSeconds);
     expect(lengths).toEqual([...lengths].sort((a, b) => a - b));
     expect(lengths.length).toBeGreaterThan(0);
   });
 
-  it('accounts for every track exactly once across the three bands', () => {
-    const found = LENGTH_BANDS.flatMap((band) => tracksInBand(band.id));
-    expect(found).toHaveLength(tracks.length);
-    expect(new Set(found.map((track) => `${track.themeSlug}/${track.slug}`)).size).toBe(
-      tracks.length,
-    );
+  it('accounts for every meditation exactly once across the three bands', () => {
+    const meditations = meditationTracks(testCatalog);
+    const found = LENGTH_BANDS.flatMap((band) => tracksInBand(testCatalog, band.id));
+    expect(found).toHaveLength(meditations.length);
+    expect(new Set(found.map((track) => track.id)).size).toBe(meditations.length);
+  });
+
+  it('never offers a sleep loop, whose length is not a listening time', () => {
+    const found = LENGTH_BANDS.flatMap((band) => tracksInBand(testCatalog, band.id));
+    expect(found.some((track) => track.kind === 'sleep')).toBe(false);
   });
 
   it('returns tracks that really are that length', () => {
     for (const band of LENGTH_BANDS) {
-      for (const track of tracksInBand(band.id)) {
+      for (const track of tracksInBand(testCatalog, band.id)) {
         expect(bandOfSeconds(track.durationSeconds).id).toBe(band.id);
       }
     }

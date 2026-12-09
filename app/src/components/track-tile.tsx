@@ -1,7 +1,7 @@
 import { Pressable } from 'react-native';
 
-import type { Track } from '@/data/catalog';
-import { findTheme } from '@/data/catalog';
+import { findTheme, type Track } from '@/data/catalog';
+import { useCatalog } from '@/data/catalog-context';
 import { formatDuration } from '@/lib/format';
 import { useOpenTrack } from '@/player/use-open-track';
 
@@ -10,7 +10,8 @@ import { Caption, Secondary } from './text';
 
 /** A track in a horizontal row on Home. Tapping it starts the track and opens the player. */
 export function TrackTile({ track }: { track: Track }) {
-  const theme = findTheme(track.themeSlug);
+  const { catalog } = useCatalog();
+  const theme = findTheme(catalog, track.themeSlug);
   const openTrack = useOpenTrack();
 
   return (

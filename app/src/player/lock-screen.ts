@@ -1,6 +1,6 @@
 import type { AudioLockScreenOptions, AudioMetadata } from 'expo-audio';
 
-import { findTheme, type Track } from '@/data/catalog';
+import type { Theme, Track } from '@/data/catalog';
 
 import { SKIP_SECONDS } from './player-math';
 
@@ -40,8 +40,7 @@ const ARTIST = 'Serenity';
  * No `artworkUrl`: cover art does not exist yet (MED-61), and a missing image is better than a
  * broken one — both platforms fall back to the app icon. It is one field to add here afterwards.
  */
-export function lockScreenMetadata(track: Track): AudioMetadata {
-  const theme = findTheme(track.themeSlug);
+export function lockScreenMetadata(track: Track, theme: Theme | undefined): AudioMetadata {
   return {
     title: track.title,
     artist: ARTIST,

@@ -2,40 +2,65 @@ import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
 import { SecondaryButton } from '@/components/button';
+import { CatalogGate } from '@/components/catalog-gate';
+import { ContinueCard } from '@/components/continue-card';
 import { Screen } from '@/components/screen';
 import { Section } from '@/components/section';
+import { Secondary } from '@/components/text';
 import { TrackTile } from '@/components/track-tile';
-import { freeTracks, tracksInTheme, type Track } from '@/data/catalog';
+import { freeTracks, tracksInTheme, type Catalog, type Track } from '@/data/catalog';
 import { greeting } from '@/lib/format';
+import { continueListening } from '@/listening/library';
+import { useListening } from '@/listening/listening-context';
+import { streakDays } from '@/listening/stats';
 import { greetingName } from '@/profile/display-name';
 import { useProfile } from '@/profile/profile-context';
 import { useOnboarding } from '@/onboarding/onboarding-context';
 import { themeForPersona } from '@/onboarding/personas';
 
 /**
- * Home.
+ * Home (design §2): the streak, "Continue listening", the theme picked by the onboarding answer,
+ * a way into Breathe, and the free tracks.
  *
- * "Picked for you" follows the onboarding answer (design §2). It only appears when the matching
- * theme actually has tracks — four of the five themes are waiting on their scripts (MED-54 to
- * MED-57), and a heading over an empty row would be worse than no heading. For the same reason
- * the section below it is skipped when it would repeat the same theme.
- *
- * The wireframe also shows a streak and "Continue listening". Both need listening history
- * (MED-38), so they are built with it rather than mocked here.
+ * "Continue listening" and the streak only appear once there is history behind them, rather than
+ * as an empty card and a zero on someone's first visit. The wireframe's "New this week" row waits
+ * for there to be new tracks in a week.
  */
 export default function Home() {
-  const router = useRouter();
-  const { answers } = useOnboarding();
   const { displayName } = useProfile();
   const name = greetingName(displayName);
-  const picked = themeForPersona(answers?.persona ?? null);
-  const pickedTracks = picked === undefined ? [] : tracksInTheme(picked.slug);
-
-  const free = freeTracks();
-  const stressRelief = tracksInTheme('stress-relief');
 
   return (
     <Screen title={name === null ? greeting() : `${greeting()}, ${name}`}>
+      <CatalogGate>{(catalog) => <HomeContent catalog={catalog} />}</CatalogGate>
+    </Screen>
+  );
+}
+
+function HomeContent({ catalog }: { catalog: Catalog }) {
+  const router = useRouter();
+  const { answers } = useOnboarding();
+  const { plays } = useListening();
+
+  const streak = streakDays(plays, new Date());
+  const resumable = continueListening(plays, catalog);
+  const picked = themeForPersona(catalog, answers?.persona ?? null);
+  const pickedTracks = picked === undefined ? [] : tracksInTheme(catalog, picked.slug);
+
+  return (
+    <>
+      {streak > 0 ? <Secondary className="-mt-2 mb-6">🔥 {streak}-day streak</Secondary> : null}
+
+      {resumable.length === 0 ? null : (
+        <Section title="Continue listening">
+          <View className="gap-3">
+            {resumable.map((item) => (
+              <ContinueCard key={item.track.id} item={item} />
+            ))}
+          </View>
+        </Section>
+      )}
+
       {picked === undefined || pickedTracks.length === 0 ? null : (
         <Section title={`Picked for you · ${picked.title}`}>
           <CoverRow tracks={pickedTracks} />
@@ -47,15 +72,9 @@ export default function Home() {
       </Section>
 
       <Section title="Free to try">
-        <CoverRow tracks={free} />
+        <CoverRow tracks={freeTracks(catalog)} />
       </Section>
-
-      {picked?.slug === 'stress-relief' ? null : (
-        <Section title="Stress Relief">
-          <CoverRow tracks={stressRelief} />
-        </Section>
-      )}
-    </Screen>
+    </>
   );
 }
 
@@ -68,7 +87,7 @@ function CoverRow({ tracks }: { tracks: Track[] }) {
     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
       <View className="flex-row gap-3">
         {tracks.map((track) => (
-          <TrackTile key={`${track.themeSlug}/${track.slug}`} track={track} />
+          <TrackTile key={track.id} track={track} />
         ))}
       </View>
     </ScrollView>

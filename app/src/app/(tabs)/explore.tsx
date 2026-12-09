@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { CatalogGate } from '@/components/catalog-gate';
 import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
 import { Caption, SectionTitle, Secondary } from '@/components/text';
 import { ThemeCard } from '@/components/theme-card';
 import { TrackRow } from '@/components/track-row';
-import { themes } from '@/data/catalog';
+import { meditationThemes, type Catalog } from '@/data/catalog';
 import { LENGTH_BANDS, tracksInBand, type LengthBandId } from '@/data/length-bands';
 
 /**
@@ -17,17 +18,24 @@ import { LENGTH_BANDS, tracksInBand, type LengthBandId } from '@/data/length-ban
  * exactly 50% and cannot reflow to one per row on a narrow phone.
  *
  * Picking a length shows tracks from every theme, shortest first, because "I have ten minutes" is
- * not a question about themes. Only Stress Relief has tracks today (MED-54 to MED-57), so that is
- * all the filter can find — the rows say which track, not which theme, and that is worth revisiting
- * once there is more than one theme to confuse.
+ * not a question about themes. Each row says its theme, because the placeholder titles (D35) are
+ * the same in every theme.
  */
 export default function Explore() {
-  const ordered = [...themes].sort((a, b) => a.sortOrder - b.sortOrder);
-  const [band, setBand] = useState<LengthBandId | null>(null);
-  const found = band === null ? [] : tracksInBand(band);
-
   return (
     <Screen title="Explore">
+      <CatalogGate>{(catalog) => <ExploreContent catalog={catalog} />}</CatalogGate>
+    </Screen>
+  );
+}
+
+function ExploreContent({ catalog }: { catalog: Catalog }) {
+  const ordered = meditationThemes(catalog);
+  const [band, setBand] = useState<LengthBandId | null>(null);
+  const found = band === null ? [] : tracksInBand(catalog, band);
+
+  return (
+    <>
       <View className="-mx-1.5 flex-row flex-wrap">
         {ordered.map((theme, index) => {
           const spansRow = ordered.length % 2 === 1 && index === ordered.length - 1;
@@ -76,13 +84,11 @@ export default function Explore() {
             {found.length === 0 ? (
               <EmptyState message="Nothing that length yet. More tracks are on the way." />
             ) : (
-              found.map((track) => (
-                <TrackRow key={`${track.themeSlug}/${track.slug}`} track={track} />
-              ))
+              found.map((track) => <TrackRow key={track.id} track={track} showTheme />)
             )}
           </View>
         )}
       </View>
-    </Screen>
+    </>
   );
 }

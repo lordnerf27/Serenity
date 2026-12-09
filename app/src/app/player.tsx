@@ -8,6 +8,8 @@ import { Cover } from '@/components/cover';
 import { Scrubber } from '@/components/scrubber';
 import { Body, Caption, ScreenTitle, Secondary } from '@/components/text';
 import { findTheme } from '@/data/catalog';
+import { useCatalog } from '@/data/catalog-context';
+import { useFavourites } from '@/favourites/favourites-context';
 import { formatClock } from '@/lib/format';
 import { usePlayer } from '@/player/player-context';
 import {
@@ -25,14 +27,21 @@ import colors from '@/theme/colors';
  * Opened as a modal from the mini-player or from any track row, and dismissed with ⌄ — which
  * leaves the audio playing and the mini-player showing, rather than stopping it.
  *
+ * A sleep sound loops (design §2, Sleep), so it gets no scrubber, no ±15 s and no "end of track"
+ * timer — none of them mean anything for a loop, and leaving the scrubber out also keeps the loop
+ * from being dragged backwards, which the sleep timer reads as a lap (`lapsAfter`).
+ *
  * Not here yet, each for a reason rather than an oversight: the looping lo-fi visual behind the
- * cover needs the artwork and video loops (MED-35, MED-61), the favourite heart needs somewhere
- * to store favourites (MED-39), and the mood check-in that follows a track is MED-41.
+ * cover needs the artwork and video loops (MED-35, MED-61), and the mood check-in that follows a
+ * track is MED-41.
  */
 export default function PlayerScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [timerOpen, setTimerOpen] = useState(false);
+  const [favouriteError, setFavouriteError] = useState<string | null>(null);
+  const { catalog } = useCatalog();
+  const { isFavourite, toggle } = useFavourites();
   const {
     track,
     isSample,
@@ -53,7 +62,9 @@ export default function PlayerScreen() {
     return <Redirect href="/" />;
   }
 
-  const theme = findTheme(track.themeSlug);
+  const theme = findTheme(catalog, track.themeSlug);
+  const isLoop = track.kind === 'sleep';
+  const favourite = isFavourite(track.id);
 
   return (
     // Laid out as a fixed screen — `flexGrow` keeps the controls pinned to the bottom — but it
@@ -68,14 +79,33 @@ export default function PlayerScreen() {
       }}
       showsVerticalScrollIndicator={false}
     >
-      <Pressable
-        className="-ml-3 h-11 w-11 items-center justify-center rounded-full active:bg-bg-overlay"
-        accessibilityRole="button"
-        accessibilityLabel="Shrink the player, keep playing"
-        onPress={() => router.back()}
-      >
-        <Feather name="chevron-down" size={26} color={colors.text.primary} />
-      </Pressable>
+      <View className="flex-row items-center justify-between">
+        <Pressable
+          className="-ml-3 h-11 w-11 items-center justify-center rounded-full active:bg-bg-overlay"
+          accessibilityRole="button"
+          accessibilityLabel="Shrink the player, keep playing"
+          onPress={() => router.back()}
+        >
+          <Feather name="chevron-down" size={26} color={colors.text.primary} />
+        </Pressable>
+        <Pressable
+          className="-mr-3 h-11 w-11 items-center justify-center rounded-full active:bg-bg-overlay"
+          accessibilityRole="button"
+          accessibilityState={{ selected: favourite }}
+          accessibilityLabel={favourite ? 'Remove from favourites' : 'Add to favourites'}
+          onPress={() => {
+            setFavouriteError(null);
+            void toggle(track.id).then(setFavouriteError);
+          }}
+        >
+          {/* Feather has no filled heart, so a favourite is the warm "this is yours" tone instead. */}
+          <Feather
+            name="heart"
+            size={24}
+            color={favourite ? colors.warm.DEFAULT : colors.text.secondary}
+          />
+        </Pressable>
+      </View>
 
       <View className="mt-4 items-center">
         <Cover themeSlug={track.themeSlug} label={track.title} className="h-64 w-64 rounded-3xl" />
@@ -95,6 +125,12 @@ export default function PlayerScreen() {
         </View>
       ) : null}
 
+      {favouriteError !== null ? (
+        <View className="mt-4 rounded-2xl bg-bg-raised px-4 py-3">
+          <Caption className="text-warm-soft">{favouriteError}</Caption>
+        </View>
+      ) : null}
+
       {error !== null ? (
         <View className="mt-4 rounded-2xl bg-bg-raised px-4 py-3">
           <Caption className="text-warm-soft">This track could not be played. {error}</Caption>
@@ -102,18 +138,24 @@ export default function PlayerScreen() {
       ) : null}
 
       <View className="mt-auto">
-        <Scrubber
-          positionSeconds={positionSeconds}
-          durationSeconds={durationSeconds}
-          onSeek={seekTo}
-        />
-        <View className="flex-row justify-between">
-          <Caption>{formatClock(positionSeconds)}</Caption>
-          <Caption>-{formatClock(remainingSeconds(positionSeconds, durationSeconds))}</Caption>
-        </View>
+        {isLoop ? null : (
+          <>
+            <Scrubber
+              positionSeconds={positionSeconds}
+              durationSeconds={durationSeconds}
+              onSeek={seekTo}
+            />
+            <View className="flex-row justify-between">
+              <Caption>{formatClock(positionSeconds)}</Caption>
+              <Caption>-{formatClock(remainingSeconds(positionSeconds, durationSeconds))}</Caption>
+            </View>
+          </>
+        )}
 
         <View className="mt-6 flex-row items-center justify-center gap-10">
-          <SkipButton seconds={-SKIP_SECONDS} onPress={() => skip(-SKIP_SECONDS)} />
+          {isLoop ? null : (
+            <SkipButton seconds={-SKIP_SECONDS} onPress={() => skip(-SKIP_SECONDS)} />
+          )}
           <Pressable
             className="h-20 w-20 items-center justify-center rounded-full bg-accent active:bg-accent-strong"
             accessibilityRole="button"
@@ -126,7 +168,7 @@ export default function PlayerScreen() {
               <Feather name={playing ? 'pause' : 'play'} size={32} color={colors.bg.base} />
             )}
           </Pressable>
-          <SkipButton seconds={SKIP_SECONDS} onPress={() => skip(SKIP_SECONDS)} />
+          {isLoop ? null : <SkipButton seconds={SKIP_SECONDS} onPress={() => skip(SKIP_SECONDS)} />}
         </View>
 
         <View className="mt-8">
@@ -153,12 +195,14 @@ export default function PlayerScreen() {
                   onPick={setSleepTimer}
                 />
               ))}
-              <TimerChip
-                label="End of track"
-                timer="end-of-track"
-                current={sleepTimer}
-                onPick={setSleepTimer}
-              />
+              {isLoop ? null : (
+                <TimerChip
+                  label="End of track"
+                  timer="end-of-track"
+                  current={sleepTimer}
+                  onPick={setSleepTimer}
+                />
+              )}
             </View>
           ) : null}
         </View>

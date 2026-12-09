@@ -1,8 +1,10 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Pressable, View } from 'react-native';
 
-import type { Track } from '@/data/catalog';
+import { findTheme, type Track } from '@/data/catalog';
+import { useCatalog } from '@/data/catalog-context';
 import { formatDuration } from '@/lib/format';
+import { useListening } from '@/listening/listening-context';
 import { usePlayer } from '@/player/player-context';
 import { useOpenTrack } from '@/player/use-open-track';
 import colors from '@/theme/colors';
@@ -10,31 +12,57 @@ import colors from '@/theme/colors';
 import { Body, Caption, Secondary } from './text';
 
 /**
- * One track in a theme's list. Tapping it starts the track and opens the player.
+ * One track in a list. Tapping it starts the track — where you left off, if you had started it —
+ * and opens the player.
  *
- * The wireframe also shows per-track progress (✓ finished, ◐ started). That needs listening
- * history, so it arrives with MED-38.
+ * The mark on the left is the wireframe's per-track progress (design §2, theme page): ✓ finished,
+ * ◐ started, nothing for not yet played. An empty slot is kept for unplayed tracks so the titles
+ * stay in one column.
+ *
+ * `showTheme` puts the theme's name under the title, for lists that mix themes.
  */
-export function TrackRow({ track }: { track: Track }) {
+export function TrackRow({ track, showTheme = false }: { track: Track; showTheme?: boolean }) {
+  const { catalog } = useCatalog();
+  const themeTitle = showTheme ? findTheme(catalog, track.themeSlug)?.title : undefined;
   const openTrack = useOpenTrack();
   const { track: current, playing } = usePlayer();
-  const isCurrent = current?.themeSlug === track.themeSlug && current?.slug === track.slug;
+  const { progressFor } = useListening();
+  const isCurrent = current?.id === track.id;
+  const progress = progressFor(track.id);
+  const progressLabel =
+    progress === 'finished' ? ', finished' : progress === 'started' ? ', started' : '';
 
   return (
     <Pressable
       className="-mx-2 flex-row items-center gap-3 rounded-2xl px-2 py-3 active:bg-bg-raised"
       accessibilityRole="button"
       accessibilityState={{ selected: isCurrent }}
-      accessibilityLabel={`${track.title}, ${formatDuration(track.durationSeconds)}`}
+      accessibilityLabel={`${track.title}${themeTitle === undefined ? '' : `, ${themeTitle}`}, ${formatDuration(track.durationSeconds)}${progressLabel}`}
       onPress={() => openTrack(track)}
     >
+      <View className="w-5 items-center">
+        {progress === 'finished' ? (
+          <Feather name="check" size={16} color={colors.accent.soft} />
+        ) : progress === 'started' ? (
+          <View className="h-3 w-3 overflow-hidden rounded-full border border-accent-soft">
+            <View className="h-full w-1/2 bg-accent-soft" />
+          </View>
+        ) : null}
+      </View>
       <View className="flex-1">
         <Body className={isCurrent ? 'text-warm' : undefined} numberOfLines={1}>
           {track.title}
         </Body>
-        <Secondary className="mt-0.5" numberOfLines={2}>
-          {track.description}
-        </Secondary>
+        {themeTitle === undefined ? null : (
+          <Caption className="mt-0.5" numberOfLines={1}>
+            {themeTitle}
+          </Caption>
+        )}
+        {track.description === null ? null : (
+          <Secondary className="mt-0.5" numberOfLines={2}>
+            {track.description}
+          </Secondary>
+        )}
       </View>
       {isCurrent && playing ? (
         // The warm tone is this palette's "now playing" marker (design §3).

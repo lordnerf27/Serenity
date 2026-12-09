@@ -96,3 +96,49 @@ export function fadeVolume(secondsIntoFade: number, fadeSeconds = SLEEP_FADE_SEC
   if (secondsIntoFade >= fadeSeconds) return 0;
   return 1 - secondsIntoFade / fadeSeconds;
 }
+
+/** The timer a sleep sound starts with when none is set (design §2, Sleep). */
+export const SLEEP_SOUND_DEFAULT_TIMER = 30;
+
+/**
+ * How many times a looping sleep sound has wrapped back to its start.
+ *
+ * A loop's own position goes back to zero every lap, so on its own it cannot count down a
+ * thirty-minute timer over a ten-minute loop. A jump back of more than half the loop is a wrap:
+ * the player screen offers no scrubber or skip for sleep sounds, so nothing else moves a loop
+ * backwards that far.
+ */
+export function lapsAfter(
+  laps: number,
+  previousSeconds: number,
+  currentSeconds: number,
+  durationSeconds: number,
+): number {
+  if (!(durationSeconds > 0)) return laps;
+  return previousSeconds - currentSeconds > durationSeconds / 2 ? laps + 1 : laps;
+}
+
+/** Position along everything played so far, laps included — what the sleep timer measures. */
+export function timelinePosition(
+  laps: number,
+  currentSeconds: number,
+  durationSeconds: number,
+): number {
+  const lapLength = durationSeconds > 0 ? durationSeconds : 0;
+  return laps * lapLength + (Number.isFinite(currentSeconds) ? currentSeconds : 0);
+}
+
+/**
+ * How close to its starting point a newly opened file has to report before its status is trusted.
+ *
+ * `expo-audio`'s status does not say which file it describes, so for a moment after `replace` it
+ * can still carry the previous track's position — near its end, perhaps, which would set off a
+ * sleep timer's fade or count a lap that never happened. A new file always starts at the top, so
+ * a position at or before the start (give or take one status interval) means the new file has
+ * taken over.
+ */
+const NEW_SOURCE_TOLERANCE_SECONDS = 2;
+
+export function isFromNewSource(positionSeconds: number, startSeconds: number): boolean {
+  return positionSeconds <= startSeconds + NEW_SOURCE_TOLERANCE_SECONDS;
+}

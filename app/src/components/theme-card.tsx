@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import type { Theme } from '@/data/catalog';
-import { tracksInTheme } from '@/data/catalog';
+import { tracksInTheme, type Theme } from '@/data/catalog';
+import { useCatalog } from '@/data/catalog-context';
 
 import { Cover } from './cover';
 import { Body, Caption } from './text';
@@ -15,7 +15,8 @@ import { Body, Caption } from './text';
  */
 export function ThemeCard({ theme }: { theme: Theme }) {
   const router = useRouter();
-  const count = tracksInTheme(theme.slug).length;
+  const { catalog } = useCatalog();
+  const count = tracksInTheme(catalog, theme.slug).length;
 
   return (
     <Pressable

@@ -16,14 +16,21 @@ import {
 } from 'react';
 import { Platform } from 'react-native';
 
-import type { Track } from '@/data/catalog';
+import { findTheme, type Track } from '@/data/catalog';
+import { useCatalog } from '@/data/catalog-context';
+import { useListening } from '@/listening/listening-context';
 
 import { resolveAudio } from './audio-source';
 import { LOCK_SCREEN_OPTIONS, lockScreenMetadata } from './lock-screen';
+import { setLooping } from './looping';
 import {
   clampPosition,
   fadeStartPosition,
+  isFromNewSource,
+  lapsAfter,
+  SLEEP_SOUND_DEFAULT_TIMER,
   sleepStopPosition,
+  timelinePosition,
   type SleepTimer,
 } from './player-math';
 import { startSleepFade, type SleepFade } from './sleep-fade';
@@ -38,6 +45,11 @@ import { startSleepFade, type SleepFade } from './sleep-fade';
  * and buffering are read straight from `useAudioPlayerStatus` on every render. The only state
  * held here is what the audio module has no opinion about — which catalog track is open, and the
  * sleep timer.
+ *
+ * Opening a track also starts recording a listen (`src/listening/`) and resumes where the last
+ * listen of it stopped (MED-38). Sleep sounds are the exception on both counts that matter: they
+ * loop, they always start from the top, and they start with a 30-minute timer when none is set
+ * (design §2, Sleep).
  *
  * API facts verified against the installed `expo-audio` 58.0.12 type declarations rather than
  * the docs (AGENTS.md): `useAudioPlayer(source, { updateInterval })`, `player.replace(source)`,
@@ -71,6 +83,8 @@ type PlayerValue = {
 const PlayerContext = createContext<PlayerValue | null>(null);
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
+  const { catalog } = useCatalog();
+  const { recorder, resumeFrom } = useListening();
   const [track, setTrack] = useState<Track | null>(null);
   const [sleepTimer, setTimer] = useState<SleepTimer>(null);
 
@@ -93,6 +107,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
    * cannot run until the app is opened again.
    */
   const stopAtRef = useRef<number | null>(null);
+
+  /**
+   * Laps a looping sleep sound has completed, and the position last seen, so the sleep timer can
+   * count across laps (`timelinePosition` in player-math). Always 0 laps for an ordinary track.
+   */
+  const lapsRef = useRef(0);
+  const lastTimeRef = useRef(0);
+
+  /** Where to seek once the new file has loaded — the resume position — or null. */
+  const pendingSeekRef = useRef<number | null>(null);
+
+  /**
+   * Where the track just opened starts, until its own status arrives (`isFromNewSource`). While
+   * set, the sleep timer and the lap count ignore the status, which may still be the old track's.
+   */
+  const awaitingStartRef = useRef<number | null>(null);
 
   /** The running sleep-timer fade, or null when nothing is fading. */
   const fadeRef = useRef<SleepFade | null>(null);
@@ -127,14 +157,29 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     (next: Track) => {
       cancelFade();
       setTrack(next);
+
+      const isSleepSound = next.kind === 'sleep';
+      const start = isSleepSound ? 0 : resumeFrom(next.id, next.durationSeconds);
+      pendingSeekRef.current = start > 0 ? start : null;
+      awaitingStartRef.current = start;
+      lapsRef.current = 0;
+      lastTimeRef.current = 0;
+
       // A timer set for the evening survives the choice of track, but its stop position belongs
-      // to the track it was set in, so it is measured again from the start of the new one.
-      stopAtRef.current = sleepStopPosition(sleepTimer, 0);
+      // to the track it was set in, so it is measured again from where the new one starts.
+      // A loop has no end, so "end of track" carried over from a meditation means nothing to it.
+      const timer: SleepTimer =
+        isSleepSound && typeof sleepTimer !== 'number' ? SLEEP_SOUND_DEFAULT_TIMER : sleepTimer;
+      setTimer(timer);
+      stopAtRef.current = sleepStopPosition(timer, start);
+
+      setLooping(player, isSleepSound);
       player.replace(resolveAudio(next).uri);
       // Safe before the file has loaded: both platforms start as soon as it is ready.
       player.play();
+      recorder?.begin(next.id, start);
 
-      const metadata = lockScreenMetadata(next);
+      const metadata = lockScreenMetadata(next, findTheme(catalog, next.themeSlug));
       if (ownsLockScreenRef.current) {
         player.updateLockScreenMetadata(metadata);
         return;
@@ -150,8 +195,23 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [cancelFade, player, sleepTimer],
+    [cancelFade, catalog, player, recorder, resumeFrom, sleepTimer],
   );
+
+  // Resume: seek once the new file has loaded — and is reporting from the top, which tells its
+  // status apart from the old file's (`isFromNewSource`).
+  useEffect(() => {
+    const target = pendingSeekRef.current;
+    if (target === null || !status.isLoaded || !(status.duration > 0)) return;
+    if (!isFromNewSource(status.currentTime, 0)) return;
+    pendingSeekRef.current = null;
+    void player.seekTo(clampPosition(target, status.duration));
+  }, [player, status.currentTime, status.duration, status.isLoaded]);
+
+  // Every status update goes to the recorder, which decides for itself when to save.
+  useEffect(() => {
+    recorder?.observe(status.currentTime, status.duration, status.playing);
+  }, [recorder, status.currentTime, status.duration, status.playing]);
 
   const togglePlay = useCallback(() => {
     if (status.playing) {
@@ -180,9 +240,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       // Changing or clearing the timer part-way through its fade puts the volume back.
       cancelFade();
       setTimer(timer);
-      stopAtRef.current = sleepStopPosition(timer, status.currentTime);
+      stopAtRef.current = sleepStopPosition(
+        timer,
+        timelinePosition(lapsRef.current, status.currentTime, status.duration),
+      );
     },
-    [cancelFade, status.currentTime],
+    [cancelFade, status.currentTime, status.duration],
   );
 
   // Fade out and stop at the sleep timer's position. Which position that is comes from the
@@ -192,6 +255,23 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   // The fade *ends* at the chosen time rather than starting there, so "20 min" means twenty
   // minutes of listening.
   useEffect(() => {
+    const awaiting = awaitingStartRef.current;
+    if (awaiting !== null) {
+      if (!isFromNewSource(status.currentTime, awaiting)) return;
+      awaitingStartRef.current = null;
+      lastTimeRef.current = status.currentTime;
+    }
+
+    if (track?.kind === 'sleep') {
+      lapsRef.current = lapsAfter(
+        lapsRef.current,
+        lastTimeRef.current,
+        status.currentTime,
+        status.duration,
+      );
+    }
+    lastTimeRef.current = status.currentTime;
+
     const stopAt = stopAtRef.current;
     if (stopAt === null) return;
     if (!status.playing) {
@@ -200,14 +280,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       cancelFade();
       return;
     }
-    if (status.currentTime < fadeStartPosition(stopAt) || fadeRef.current !== null) return;
+    const position = timelinePosition(lapsRef.current, status.currentTime, status.duration);
+    if (position < fadeStartPosition(stopAt) || fadeRef.current !== null) return;
 
     fadeRef.current = startSleepFade(player, () => {
       fadeRef.current = null;
       stopAtRef.current = null;
       setTimer(null);
     });
-  }, [cancelFade, player, status.currentTime, status.playing]);
+  }, [cancelFade, player, status.currentTime, status.duration, status.playing, track]);
 
   // Hand the lock screen back when the player goes away, so the phone does not keep showing a
   // track for an app that has stopped.

@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { findTheme } from '@/data/catalog';
+import { useCatalog } from '@/data/catalog-context';
 import { usePlayer } from '@/player/player-context';
 import { progressFraction } from '@/player/player-math';
 import colors from '@/theme/colors';
@@ -22,11 +23,12 @@ export const MINI_PLAYER_HEIGHT = 64;
 
 export function MiniPlayer() {
   const router = useRouter();
+  const { catalog } = useCatalog();
   const { track, playing, busy, togglePlay, positionSeconds, durationSeconds } = usePlayer();
 
   if (track === null) return null;
 
-  const theme = findTheme(track.themeSlug);
+  const theme = findTheme(catalog, track.themeSlug);
   const filled = `${Math.round(progressFraction(positionSeconds, durationSeconds) * 100)}%`;
 
   return (

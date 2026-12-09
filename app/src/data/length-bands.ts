@@ -1,4 +1,4 @@
-import { tracks, type Track } from './catalog';
+import { meditationTracks, type Catalog, type Track } from './catalog';
 
 /**
  * "By length" on Explore (design §2): three bands someone can pick a track from when they know
@@ -44,13 +44,14 @@ export function bandOfSeconds(durationSeconds: number): LengthBand {
 }
 
 /**
- * Every track of that length, shortest first, across all themes.
+ * Every meditation of that length, shortest first, across all themes. The sleep loops are left
+ * out: their length is a loop's, not a listening time.
  *
  * Across themes on purpose: the point of the filter is "I have ten minutes", which is not a
  * question about themes. Sorted by length rather than by theme for the same reason.
  */
-export function tracksInBand(id: LengthBandId): Track[] {
-  return tracks
+export function tracksInBand(catalog: Catalog, id: LengthBandId): Track[] {
+  return meditationTracks(catalog)
     .filter((track) => bandOfSeconds(track.durationSeconds).id === id)
     .sort((a, b) => a.durationSeconds - b.durationSeconds);
 }

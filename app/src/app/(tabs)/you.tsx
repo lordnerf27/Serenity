@@ -1,18 +1,20 @@
-import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { EmptyState } from '@/components/empty-state';
+import { LoadingBlocks } from '@/components/loading-blocks';
+import { ErrorState } from '@/components/error-state';
+import { NavRow } from '@/components/nav-row';
 import { Screen } from '@/components/screen';
 import { Body, Secondary } from '@/components/text';
+import { WeekChart } from '@/components/week-chart';
+import { useListening } from '@/listening/listening-context';
+import { streakDays, thisWeek, totalMinutes } from '@/listening/stats';
 import { useProfile } from '@/profile/profile-context';
-import colors from '@/theme/colors';
 
 /**
- * You. The wireframe's streak, weekly chart, Favourites, History and Stats rows each need
- * listening history, which nothing collects yet (MED-38 to MED-40), so they arrive with it.
- *
- * Settings is here now because it has real things in it (MED-44).
+ * You (design §2): your name, your streak and minutes, this week's chart, and the way to your
+ * Favourites, History, Stats and Settings. Library and Stats live here rather than in tabs of
+ * their own (D22).
  */
 export default function You() {
   const router = useRouter();
@@ -22,26 +24,37 @@ export default function You() {
     <Screen title="You">
       {displayName === null ? null : <Body className="-mt-2 mb-6">{displayName}</Body>}
 
-      <EmptyState message="Your listening history, favourites, streak and stats will live here." />
+      <ListeningSummary />
 
-      <View className="mt-8">
-        <Row label="Settings" onPress={() => router.push('/settings')} />
+      <View className="mt-8 gap-3">
+        <NavRow label="Favourites" onPress={() => router.push('/favourites')} />
+        <NavRow label="History" onPress={() => router.push('/history')} />
+        <NavRow label="Stats" onPress={() => router.push('/stats')} />
+        <NavRow label="Settings" onPress={() => router.push('/settings')} />
       </View>
     </Screen>
   );
 }
 
-/** A tappable row with a chevron — the shape the rest of this screen will be built from. */
-function Row({ label, onPress }: { label: string; onPress: () => void }) {
+function ListeningSummary() {
+  const { plays, status, reload } = useListening();
+
+  if (status === 'loading') return <LoadingBlocks count={1} />;
+  if (status === 'error') {
+    return <ErrorState message="Your listening history could not be loaded." onRetry={reload} />;
+  }
+
+  const now = new Date();
+  const streak = streakDays(plays, now);
+  const minutes = totalMinutes(plays);
+
   return (
-    <Pressable
-      className="min-h-[56px] flex-row items-center justify-between rounded-2xl bg-bg-raised px-4 active:bg-bg-overlay"
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <Secondary className="text-text-primary">{label}</Secondary>
-      <Feather name="chevron-right" size={20} color={colors.text.secondary} />
-    </Pressable>
+    <>
+      <Secondary className="mb-4">
+        {streak > 0 ? `🔥 ${streak}-day streak · ` : ''}
+        {minutes} min total
+      </Secondary>
+      <WeekChart days={thisWeek(plays, now)} />
+    </>
   );
 }

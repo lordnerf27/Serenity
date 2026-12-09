@@ -2,12 +2,16 @@ import {
   clampPosition,
   fadeStartPosition,
   fadeVolume,
+  isFromNewSource,
+  lapsAfter,
+  SLEEP_SOUND_DEFAULT_TIMER,
   SLEEP_FADE_SECONDS,
   progressFraction,
   remainingSeconds,
   seekTarget,
   sleepStopPosition,
   sleepTimerLabel,
+  timelinePosition,
   SKIP_SECONDS,
   SLEEP_TIMER_MINUTES,
 } from '../player-math';
@@ -137,5 +141,38 @@ describe('the sleep timer fade (MED-35)', () => {
   it('is silent rather than loud if the fade length is ever nonsense', () => {
     expect(fadeVolume(1, 0)).toBe(0);
     expect(fadeVolume(1, Number.NaN)).toBe(0);
+  });
+});
+
+describe('lapsAfter and timelinePosition', () => {
+  it('counts a jump back of more than half the loop as a lap', () => {
+    expect(lapsAfter(0, 599.5, 0.2, 600)).toBe(1);
+    expect(lapsAfter(1, 599.5, 0.2, 600)).toBe(2);
+  });
+
+  it('does not count ordinary progress or a small step back', () => {
+    expect(lapsAfter(0, 10, 10.5, 600)).toBe(0);
+    expect(lapsAfter(0, 100, 90, 600)).toBe(0);
+  });
+
+  it('counts nothing while the loop length is unknown', () => {
+    expect(lapsAfter(0, 500, 0, 0)).toBe(0);
+  });
+
+  it('measures across laps, so a 30-minute timer outlasts a 10-minute loop', () => {
+    expect(timelinePosition(2, 60, 600)).toBe(1260);
+    expect(timelinePosition(0, 60, 600)).toBe(60);
+    // A sleep sound's timer is set from the top of the first lap.
+    expect(sleepStopPosition(SLEEP_SOUND_DEFAULT_TIMER, 0)).toBe(1800);
+  });
+});
+
+describe('isFromNewSource', () => {
+  it('trusts a position at or just past the start, and nothing further along', () => {
+    expect(isFromNewSource(0, 0)).toBe(true);
+    expect(isFromNewSource(1.5, 0)).toBe(true);
+    expect(isFromNewSource(595, 0)).toBe(false);
+    // Resuming at 4:00: the file reports 0 before the seek, which is still the new file.
+    expect(isFromNewSource(0, 240)).toBe(true);
   });
 });

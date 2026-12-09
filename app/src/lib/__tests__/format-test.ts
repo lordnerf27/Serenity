@@ -1,4 +1,4 @@
-import { formatClock, formatDuration, greeting } from '../format';
+import { dayLabel, formatClock, formatDuration, greeting } from '../format';
 
 describe('formatDuration', () => {
   it('reads whole minutes', () => {
@@ -49,5 +49,19 @@ describe('greeting', () => {
     expect(greeting(new Date(2026, 11, 7, 12, 0))).toBe('Good afternoon');
     expect(greeting(new Date(2026, 11, 7, 17, 59))).toBe('Good afternoon');
     expect(greeting(new Date(2026, 11, 7, 18, 0))).toBe('Good evening');
+  });
+});
+
+describe('dayLabel', () => {
+  const now = new Date(2026, 11, 9, 12);
+
+  it('says Today and Yesterday by calendar day, not by 24 hours', () => {
+    expect(dayLabel(new Date(2026, 11, 9, 0, 5), now)).toBe('Today');
+    expect(dayLabel(new Date(2026, 11, 8, 23, 55), now)).toBe('Yesterday');
+  });
+
+  it('spells out older days, adding the year only when it is not this one', () => {
+    expect(dayLabel(new Date(2026, 11, 7, 9), now)).toBe('Mon 7 Dec');
+    expect(dayLabel(new Date(2025, 11, 31, 9), now)).toBe('Wed 31 Dec 2025');
   });
 });

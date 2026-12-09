@@ -1,12 +1,13 @@
-import { tracks } from '@/data/catalog';
+import { findTheme } from '@/data/catalog';
+import { testCatalog } from '@/test-support/catalog-fixture';
 
 import { LOCK_SCREEN_OPTIONS, lockScreenMetadata } from '../lock-screen';
 import { SKIP_SECONDS } from '../player-math';
 
 describe('lockScreenMetadata', () => {
   it('names the track and its theme', () => {
-    const track = tracks[0];
-    expect(lockScreenMetadata(track)).toEqual({
+    const track = testCatalog.tracks[0];
+    expect(lockScreenMetadata(track, findTheme(testCatalog, track.themeSlug))).toEqual({
       title: track.title,
       artist: 'Serenity',
       albumTitle: 'Stress Relief',
@@ -14,15 +15,15 @@ describe('lockScreenMetadata', () => {
   });
 
   it('leaves the album out rather than inventing one for an unknown theme', () => {
-    const orphan = { ...tracks[0], themeSlug: 'no-such-theme' };
-    expect(lockScreenMetadata(orphan)).toEqual({
-      title: orphan.title,
+    const track = testCatalog.tracks[0];
+    expect(lockScreenMetadata(track, undefined)).toEqual({
+      title: track.title,
       artist: 'Serenity',
     });
   });
 
   it('never offers artwork while there is none to offer (MED-61)', () => {
-    expect(lockScreenMetadata(tracks[0]).artworkUrl).toBeUndefined();
+    expect(lockScreenMetadata(testCatalog.tracks[0], undefined).artworkUrl).toBeUndefined();
   });
 });
 
