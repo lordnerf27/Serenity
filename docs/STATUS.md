@@ -87,7 +87,7 @@ Last updated: 2026-12-09 by Claude. Update at the end of every work session.
 - MED-19 CI — `.github/workflows/app-ci.yml` runs `npm run check` in `app/` on PRs and pushes to main. **Confirmed working 7 Dec: runs #1 (7f6375e), #2 (dd121de) and #3 (d40fb68) all green on GitHub.** The audio pipeline now has its own workflow too (`pipeline-ci.yml`, `c8519a8`): it installs ffmpeg on the runner and runs the pipeline's typecheck and tests, including the end-to-end build, with no API keys — the tests use the stand-in voice, so a push costs no ElevenLabs credits. Branch protection is on as of 7 Dec and requires both checks; both workflows then lost their `paths:` filters (`b9700f7`, D31), because a required check that never runs is not a passing check, so a docs-only pull request could never have been merged. See the MED-88 warning under Waiting on Ibrahim.
 
 ## Next (Claude) — app only, per 9 Dec
-- Update the six out-of-date Expo packages (`npx expo install --fix`), then the first development build once Ibrahim is signed in to Expo on this PC (MED-18/MED-20).
+- First Android development build (MED-18/MED-20). Expo is connected as of 9 Dec (D36): signed in as `lordnerf`, project @lordnerf/serenity, `eas.json` in `app/`. The Expo packages are current (`90c4f00`). iPhone builds wait for the Apple Developer account.
 - Account deletion: backend (MED-30) + Settings row (MED-44).
 - Mood check-in and completion screen (MED-41).
 - Polish: offline strip, accessibility pass, app icon + splash (MED-45).
