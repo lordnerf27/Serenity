@@ -1,8 +1,28 @@
 # Status
 
-Last updated: 2026-12-09 by Claude. Update at the end of every work session.
+Last updated: 2026-12-15 by Claude. Update at the end of every work session.
 
 ## Plain-English summary for Ibrahim
+- **15 Dec — the app is feature-complete, apart from what was ruled out as fluff (D37):**
+  payments and real audio. Built today, each one checked and pushed:
+  - **Delete account** in Settings. It asks first, then removes the account and everything
+    stored about it, for good.
+  - **Mood check-in.** "How are you feeling?" before a meditation, and again when it ends,
+    followed by a "Nicely done" card (minutes, streak, before → after). Stats now shows how
+    your mood changes.
+  - **Track pages.** Tapping a meditation shows its cover, length, description, where you got to,
+    Play / Resume, and favourite.
+  - **App icon and splash screen.** A night window with a warm moon, replacing Expo's template
+    icons. The player shows the same window, with rain on the glass and the lamp glowing.
+  - **Avatar** (16 emoji, the same as the old web app), **a light vibration at the end of each
+    breath**, and **"Your month in calm"**, a monthly card you can share to Instagram Stories.
+  - **Finishing touches.** A "You're offline" strip, screen-reader headings, plain error
+    messages. Signing out now stops the audio and the reminder, and a listen started without
+    signal is no longer lost.
+- **Your work is on GitHub** on the branch `app/complete-in-app-features`. GitHub now refuses
+  direct pushes to `main`, so it goes in through a pull request (D39).
+- **A new Android build was started on 15 Dec** with everything above. The 10 Dec build cannot run
+  this version: it is missing four new phone modules.
 - **9 Dec — focus is the app only.** Ibrahim: ignore audio, scripts, music, store sign-ups and
   marketing for now; build the app. Tracks are placeholders ("Track 1"…"Track 10" in every theme,
   "Sleep sound 1"…"8"), all playing the labelled stand-in audio (D35).
@@ -86,12 +106,26 @@ Last updated: 2026-12-09 by Claude. Update at the end of every work session.
 - MED-18 Native app in `app/` — code done and verified (Expo SDK 58, Expo Router, TypeScript, NativeWind, encrypted Supabase session, Jest, ESLint + Prettier; `npm run check` green, iOS + Android bundles build). Remaining: run on a real phone via a development build (needs Expo account + Supabase key).
 - MED-19 CI — `.github/workflows/app-ci.yml` runs `npm run check` in `app/` on PRs and pushes to main. **Confirmed working 7 Dec: runs #1 (7f6375e), #2 (dd121de) and #3 (d40fb68) all green on GitHub.** The audio pipeline now has its own workflow too (`pipeline-ci.yml`, `c8519a8`): it installs ffmpeg on the runner and runs the pipeline's typecheck and tests, including the end-to-end build, with no API keys — the tests use the stand-in voice, so a push costs no ElevenLabs credits. Branch protection is on as of 7 Dec and requires both checks; both workflows then lost their `paths:` filters (`b9700f7`, D31), because a required check that never runs is not a passing check, so a docs-only pull request could never have been merged. See the MED-88 warning under Waiting on Ibrahim.
 
-## Next (Claude) — app only, per 9 Dec
-- First Android development build (MED-18/MED-20). Expo is connected as of 9 Dec (D36): signed in as `lordnerf`, project @lordnerf/serenity, `eas.json` in `app/`. The Expo packages are current (`90c4f00`). iPhone builds wait for the Apple Developer account.
-- Account deletion: backend (MED-30) + Settings row (MED-44).
-- Mood check-in and completion screen (MED-41).
-- Polish: offline strip, accessibility pass, app icon + splash (MED-45).
-- Parked by Ibrahim on 9 Dec, not app work: scripts (MED-54–57), cover art (MED-61), audio production, store accounts, marketing.
+## Next (Claude) — the app, per D37
+- Fix whatever the first look on a real phone turns up. Nothing has been judged by eye yet: the
+  icon at launcher size, the night scene, the haptic's strength, text at large sizes.
+- Offline downloads (MED-46): waiting on real audio. Downloading the stand-in file would test
+  nothing.
+- Ruled out as fluff for now (D37): payments (MED-42 purchase, MED-67, MED-28), audio production
+  (MED-29, MED-49–63), new sign-in methods (MED-87), store work, the website (MED-64), marketing.
+
+## Done 15 Dec (branch `app/complete-in-app-features`)
+- `91af717` MED-30/MED-44 delete account: `public.delete_my_account()` applied to the live database; an anonymous call is refused (401). D38.
+- `bcb276b` MED-41 mood check-in before/after, completion card, mood in Stats. D40.
+- `3ca699d` MED-37 track detail page; list taps open it. D42.
+- `3a8893c` MED-45 app icon, adaptive icon, themed icon, splash (generated, D41); Expo packages to the current SDK 58 set.
+- `dad17ac` MED-45 offline strip (expo-network), heading roles, plain playback errors.
+- `7aa2443` MED-44 avatar emoji.
+- `2f096b0` MED-37 breathing haptic (expo-haptics).
+- `6a04ae2` MED-47 "Your month in calm", shared as an image (view-shot + expo-sharing). D43.
+- `15cc272` sign-out stops playback and the reminder; offline listens retried.
+- `4b7ffc0` MED-35 looping night-window scene on the player.
+- Checks at the end: `npm run check` green (214 tests, was 188), `expo-doctor` 20/20, iOS + Android bundles export.
 
 ## Waiting on Ibrahim
 Linear shows these as not started; confirm in Linear if any are already done.
@@ -155,18 +189,18 @@ timing but cannot judge whether the voice sounds calming — that is the pilot
 (MED-52) and it is Ibrahim's call.
 
 ## Known gaps
-- GitHub CLI (`gh`) is not installed, so Claude can't open pull requests from the terminal yet; feature branches are merged into `main` locally.
-- Native app: every screen in the design's map exists except the track detail page, mood check-in / completion (MED-41) and the paywall's real purchase. Never run on a device, so nothing about how it looks or sounds has been judged by a person.
-- Player gaps: no looping visual behind the cover. A sleep timer set while the app is in the background cannot fire until JavaScript runs again — the robust version is native and belongs with MED-35.
+- GitHub CLI (`gh`) is not installed, so pull requests are opened in the browser (D39).
+- Native app: every screen in the design's map exists; the only one not working is the paywall's real purchase (fluff, D37). Never run on a device, so nothing about how it looks or sounds has been judged by a person.
+- A listen begun offline is recorded once the connection returns, but only if the app is still open by then; one started offline and closed offline is lost.
+- Player gaps: a sleep timer set while the app is in the background cannot fire until JavaScript runs again — the robust version is native and belongs with MED-35.
 - Player audio is a labelled stand-in for every track until MED-29 (D25).
 - The catalog is placeholder rows in Supabase (D35); real tracks replace them by updating the rows in place.
-- Auth gaps: no Sign in with Apple (MED-87), no change-password or delete-account screen (MED-44, MED-30). Until the redirect allowlist entry above exists, a reset email's link will not open the app.
+- Auth gaps: no Sign in with Apple (MED-87, fluff per D37). Until the redirect allowlist entry above exists, a reset email's link will not open the app.
 - The paywall shows placeholder prices and cannot take a payment (MED-67); every track is free meanwhile, so nothing is locked.
-- No cover art: covers are tinted squares with the title's first letter until MED-61.
+- No cover art: list covers are tinted squares with the title's first letter until MED-61; the player has the night scene.
 - Audio: 3 legacy MP3s only; 0 of 50 planned tracks produced; pilot (MED-52) not done. No music beds yet.
 - **MED-21's baseline snapshot is not done.** The Supabase CLI runs `pg_dump` inside Docker, and Docker is not installed on Ibrahim's PC, so `db pull` and `db dump` both fail. The migrations are now under CLI management (the history table exists and records all three), but the files in `supabase/migrations/` do not yet describe the pre-existing tables (`profiles`, `sessions`, `push_subscriptions`), so the database could not be rebuilt from the repo alone.
 - Listening history is fetched whole per sign-in; fine for years of use, but if it grows the sums belong in a database view.
-- Six Expo packages are a patch or minor version behind SDK 58's current set (`expo-doctor` 19/20 on 9 Dec, upstream releases since 7 Dec).
 
 ## Legacy web app (`src/`)
 Live at https://serenity-pi-three.vercel.app. Production build passes (checked 5 Dec). Features: auth incl. password reset, onboarding with display name, 6 themes / 31 sessions (3 with audio), breathing, 8 sleep sounds (no audio), player with lock-screen controls and sleep timer, session history, streak and mood tracking, daily reminders (in-app + web push), profile and settings page.
