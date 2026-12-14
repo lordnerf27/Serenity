@@ -5,6 +5,7 @@ import {
   findTrack,
   freeTracks,
   meditationThemes,
+  nextInTheme,
   sleepSounds,
   tracksInTheme,
   windDowns,
@@ -42,6 +43,16 @@ describe('tracksInTheme', () => {
 
   it('returns nothing for a theme that does not exist', () => {
     expect(tracksInTheme(testCatalog, 'no-such-theme')).toEqual([]);
+  });
+});
+
+describe('nextInTheme', () => {
+  it('is the following track in the same theme, and nothing after the last', () => {
+    const third = findTrack(testCatalog, 'study-mode/track-3');
+    const last = findTrack(testCatalog, 'study-mode/track-10');
+    if (third === undefined || last === undefined) throw new Error('fixture changed');
+    expect(nextInTheme(testCatalog, third)?.id).toBe('study-mode/track-4');
+    expect(nextInTheme(testCatalog, last)).toBeUndefined();
   });
 });
 

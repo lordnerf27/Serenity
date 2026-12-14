@@ -1,3 +1,4 @@
+import type { Mood } from '@/mood/moods';
 import { aPlay } from '@/test-support/play-fixture';
 
 import { PlayRecorder, type PlayPatch, type PlayStore } from '../play-recorder';
@@ -7,14 +8,16 @@ import { SAVE_EVERY_MS, type Play } from '../plays';
 function setup(options: { failInsert?: boolean; failUpdates?: number } = {}) {
   const inserts: { trackId: string; position: number }[] = [];
   const updates: { id: string; patch: PlayPatch }[] = [];
+  const moodsBefore: (Mood | null)[] = [];
   let failuresLeft = options.failUpdates ?? 0;
   let nextId = 1;
 
   const store: PlayStore = {
-    async insert(trackId, position) {
+    async insert(trackId, position, moodBefore) {
       inserts.push({ trackId, position });
+      moodsBefore.push(moodBefore);
       if (options.failInsert) throw new Error('offline');
-      return aPlay({ id: `play-${nextId++}`, trackId, lastPositionSeconds: position });
+      return aPlay({ id: `play-${nextId++}`, trackId, lastPositionSeconds: position, moodBefore });
     },
     async update(id, patch) {
       if (failuresLeft > 0) {
@@ -44,7 +47,7 @@ function setup(options: { failInsert?: boolean; failUpdates?: number } = {}) {
     }
   };
 
-  return { recorder, inserts, updates, saved, advance, playThrough };
+  return { recorder, inserts, moodsBefore, updates, saved, advance, playThrough };
 }
 
 // Silence the deliberate "could not save" warnings these tests provoke.
@@ -158,6 +161,38 @@ describe('PlayRecorder', () => {
     recorder.begin('track-a', 0);
     playThrough(0, 20);
     recorder.observe(20, 600, false);
+    await recorder.settled();
+    expect(updates).toHaveLength(0);
+  });
+
+  it('stores the mood from before the listen with the new row', async () => {
+    const { recorder, moodsBefore, saved } = setup();
+    recorder.begin('track-a', 0, 2);
+    recorder.begin('track-b', 0);
+    await recorder.settled();
+    await Promise.resolve();
+    expect(moodsBefore).toEqual([2, null]);
+    expect(saved[0].moodBefore).toBe(2);
+  });
+
+  it('saves the mood after at once, and keeps it in every later save', async () => {
+    const { recorder, updates, saved, playThrough } = setup();
+    recorder.begin('track-a', 0);
+    playThrough(0, 4);
+    recorder.observe(4, 600, false);
+    recorder.recordMoodAfter(5);
+    await recorder.settled();
+
+    const last = updates[updates.length - 1].patch;
+    expect(last.mood_after).toBe(5);
+    expect(last.last_position_seconds).toBe(4);
+    expect(saved[saved.length - 1].moodAfter).toBe(5);
+    expect(updates.slice(0, -1).every((update) => update.patch.mood_after === null)).toBe(true);
+  });
+
+  it('ignores a mood after when no listen is open', async () => {
+    const { recorder, updates } = setup();
+    recorder.recordMoodAfter(4);
     await recorder.settled();
     expect(updates).toHaveLength(0);
   });

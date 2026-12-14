@@ -1,3 +1,4 @@
+import type { Mood } from '@/mood/moods';
 import { isFromNewSource } from '@/player/player-math';
 
 import { isFinishedAt, listenedBetween, SAVE_EVERY_MS, type Play } from './plays';
@@ -19,7 +20,8 @@ import { isFinishedAt, listenedBetween, SAVE_EVERY_MS, type Play } from './plays
  * position is back at or before where this listen starts.
  *
  * Plain TypeScript with the database and the clock passed in, so every rule is tested without a
- * phone. Saving is best effort: a failed write is logged and the next one carries the latest
+ * phone. The mood check-in (MED-41) rides on the same row: the "before" answer is part of the
+ * insert, and the "after" answer is one more field in the same ordered saves. Saving is best effort: a failed write is logged and the next one carries the latest
  * position anyway, because the audio must never wait on — or stop for — the network.
  */
 
@@ -27,11 +29,12 @@ export type PlayPatch = {
   last_position_seconds: number;
   seconds_listened: number;
   completed_at: string | null;
+  mood_after: Mood | null;
 };
 
 export type PlayStore = {
   /** Creates the row for a new listen and returns it. */
-  insert: (trackId: string, positionSeconds: number) => Promise<Play>;
+  insert: (trackId: string, positionSeconds: number, moodBefore: Mood | null) => Promise<Play>;
   update: (id: string, patch: PlayPatch) => Promise<void>;
 };
 
@@ -45,6 +48,7 @@ type Listen = {
   positionSeconds: number;
   secondsListened: number;
   completedAt: string | null;
+  moodAfter: Mood | null;
   /** The last position seen while playing; null while paused, so a pause is not counted. */
   lastObserved: number | null;
   lastSavedAt: number;
@@ -63,10 +67,13 @@ export class PlayRecorder {
     private readonly now: () => number = Date.now,
   ) {}
 
-  /** A track has been opened, starting at `positionSeconds`. Ends the listen before it, if any. */
-  begin(trackId: string, positionSeconds: number): void {
+  /**
+   * A track has been opened, starting at `positionSeconds`, with the mood check-in's answer from
+   * just before it if one was given. Ends the listen before it, if any.
+   */
+  begin(trackId: string, positionSeconds: number, moodBefore: Mood | null = null): void {
     this.flush();
-    const row = this.store.insert(trackId, positionSeconds).then(
+    const row = this.store.insert(trackId, positionSeconds, moodBefore).then(
       (play) => {
         this.onSaved(play);
         return play;
@@ -84,6 +91,7 @@ export class PlayRecorder {
       positionSeconds,
       secondsListened: 0,
       completedAt: null,
+      moodAfter: null,
       lastObserved: null,
       lastSavedAt: this.now(),
       dirty: false,
@@ -129,6 +137,19 @@ export class PlayRecorder {
     }
   }
 
+  /**
+   * The check-in's answer after the listen now open — normally answered on the completion screen,
+   * once the track has ended. Saved at once rather than with the next progress save, because
+   * there may never be one: the track is over.
+   */
+  recordMoodAfter(mood: Mood): void {
+    const listen = this.listen;
+    if (listen === null) return;
+    listen.moodAfter = mood;
+    listen.dirty = true;
+    this.flush();
+  }
+
   /** Save now if anything changed — on pause, on close, when the app goes to the background. */
   flush(): void {
     const listen = this.listen;
@@ -140,6 +161,7 @@ export class PlayRecorder {
       last_position_seconds: Math.round(listen.positionSeconds),
       seconds_listened: Math.round(listen.secondsListened),
       completed_at: listen.completedAt,
+      mood_after: listen.moodAfter,
     };
 
     this.queue = this.queue.then(async () => {
@@ -153,6 +175,7 @@ export class PlayRecorder {
           lastPositionSeconds: patch.last_position_seconds,
           secondsListened: patch.seconds_listened,
           completedAt: patch.completed_at,
+          moodAfter: patch.mood_after,
         });
       } catch (reason: unknown) {
         // The next save carries the latest numbers, so nothing is lost but this one write.

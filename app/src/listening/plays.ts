@@ -6,6 +6,8 @@
  * Kept free of React, the database and the audio module so each rule is tested on its own.
  */
 
+import { isMood, type Mood } from '@/mood/moods';
+
 export type Play = {
   id: string;
   /** Null only for listens copied from the legacy web app, which have no track (MED-27). */
@@ -16,6 +18,9 @@ export type Play = {
   lastPositionSeconds: number;
   secondsListened: number;
   completedAt: string | null;
+  /** The mood check-in before and after this listen (MED-41), or null where it was skipped. */
+  moodBefore: Mood | null;
+  moodAfter: Mood | null;
 };
 
 /** The `plays` columns the app reads. */
@@ -27,10 +32,12 @@ export type PlayRow = {
   last_position_seconds: number;
   seconds_listened: number;
   completed_at: string | null;
+  mood_before: number | null;
+  mood_after: number | null;
 };
 
 export const PLAY_COLUMNS =
-  'id, track_id, started_at, updated_at, last_position_seconds, seconds_listened, completed_at';
+  'id, track_id, started_at, updated_at, last_position_seconds, seconds_listened, completed_at, mood_before, mood_after';
 
 export function playFromRow(row: PlayRow): Play {
   return {
@@ -41,6 +48,9 @@ export function playFromRow(row: PlayRow): Play {
     lastPositionSeconds: row.last_position_seconds,
     secondsListened: row.seconds_listened,
     completedAt: row.completed_at,
+    // The database already holds these to 1–5; checked again so the type is earned, not assumed.
+    moodBefore: isMood(row.mood_before) ? row.mood_before : null,
+    moodAfter: isMood(row.mood_after) ? row.mood_after : null,
   };
 }
 

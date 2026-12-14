@@ -10,6 +10,8 @@ export function aPlay(overrides: Partial<Play> = {}): Play {
     lastPositionSeconds: 0,
     secondsListened: 0,
     completedAt: null,
+    moodBefore: null,
+    moodAfter: null,
     ...overrides,
   };
 }

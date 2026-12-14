@@ -87,6 +87,17 @@ export function tracksInTheme(catalog: Catalog, themeSlug: string): Track[] {
 }
 
 /**
+ * The track after this one in its theme, or undefined for the last — the completion screen's
+ * "Next track" (design §2). Within the theme rather than across themes: someone working through
+ * Anxiety Ease wants the next Anxiety Ease track, not the first of Study Mode.
+ */
+export function nextInTheme(catalog: Catalog, track: Track): Track | undefined {
+  const tracks = tracksInTheme(catalog, track.themeSlug);
+  const index = tracks.findIndex((other) => other.id === track.id);
+  return index === -1 ? undefined : tracks[index + 1];
+}
+
+/**
  * The free-forever meditation tracks, shortest first — what Home offers before anyone subscribes
  * (D22). The free sleep sound is left out: Home is for meditations, and it has its own tab.
  */

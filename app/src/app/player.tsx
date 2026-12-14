@@ -31,9 +31,8 @@ import colors from '@/theme/colors';
  * timer — none of them mean anything for a loop, and leaving the scrubber out also keeps the loop
  * from being dragged backwards, which the sleep timer reads as a lap (`lapsAfter`).
  *
- * Not here yet, each for a reason rather than an oversight: the looping lo-fi visual behind the
- * cover needs the artwork and video loops (MED-35, MED-61), and the mood check-in that follows a
- * track is MED-41.
+ * The mood check-ins sit either side of it (MED-41): `check-in` before a meditation starts, and
+ * `complete` when it ends, opened by the root layout's completion watcher.
  */
 export default function PlayerScreen() {
   const router = useRouter();

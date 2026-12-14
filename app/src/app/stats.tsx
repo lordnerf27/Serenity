@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { BackButton } from '@/components/back-button';
 import { CatalogGate } from '@/components/catalog-gate';
@@ -18,10 +18,11 @@ import {
   topThemes,
   totalMinutes,
 } from '@/listening/stats';
+import { moodOption, moodTrend, nearestMood, type MoodTrend } from '@/mood/moods';
 
 /**
- * Stats (MED-40): total minutes, streak, this week, top themes, most played, and how far through
- * each theme you are. All worked out on the phone from your listening history.
+ * Stats (MED-40): total minutes, streak, this week, how listening changes your mood (MED-41), top
+ * themes, most played, and how far through each theme you are. All worked out on the phone from your listening history.
  */
 export default function StatsScreen() {
   return (
@@ -58,6 +59,10 @@ function StatsContent({ catalog }: { catalog: Catalog }) {
       <View className="mb-8">
         <WeekChart days={thisWeek(plays, now)} />
       </View>
+
+      <Section title="Mood">
+        <MoodSummary trend={moodTrend(plays)} />
+      </Section>
 
       <Section title="Top themes">
         {top.length === 0 ? (
@@ -104,6 +109,44 @@ function StatsContent({ catalog }: { catalog: Catalog }) {
         ))}
       </Section>
     </>
+  );
+}
+
+/** How the before-and-after check-ins compare, in words first and faces second. */
+function MoodSummary({ trend }: { trend: MoodTrend | null }) {
+  if (trend === null) {
+    return (
+      <Secondary>
+        Answer the check-in before and after a meditation, and you will see here how listening
+        changes how you feel.
+      </Secondary>
+    );
+  }
+
+  const before = moodOption(nearestMood(trend.averageBefore));
+  const after = moodOption(nearestMood(trend.averageAfter));
+  const sessions = trend.checkIns === 1 ? '1 check-in' : `${trend.checkIns} check-ins`;
+
+  return (
+    <View>
+      <Body>
+        You felt better after {trend.better} of {sessions}
+        {trend.same > 0 ? `, and the same after ${trend.same}` : ''}.
+      </Body>
+      <View
+        className="mt-3 flex-row items-center gap-3 rounded-2xl bg-bg-raised px-4 py-3"
+        accessible
+        accessibilityLabel={`On average, before: ${before.label}. After: ${after.label}.`}
+      >
+        <Secondary>On average</Secondary>
+        <Text className="text-[24px] leading-[32px]">{before.emoji}</Text>
+        <Secondary>→</Secondary>
+        <Text className="text-[24px] leading-[32px]">{after.emoji}</Text>
+        <Caption>
+          {trend.averageBefore} → {trend.averageAfter} of 5
+        </Caption>
+      </View>
+    </View>
   );
 }
 

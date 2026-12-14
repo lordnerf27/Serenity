@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import type { Mood } from '@/mood/moods';
+
 import type { PlayPatch, PlayStore } from './play-recorder';
 import { PLAY_COLUMNS, playFromRow, type Play, type PlayRow } from './plays';
 
@@ -27,10 +29,14 @@ export async function fetchPlays(client: SupabaseClient): Promise<Play[]> {
 
 export function playStore(client: SupabaseClient): PlayStore {
   return {
-    async insert(trackId: string, positionSeconds: number): Promise<Play> {
+    async insert(trackId: string, positionSeconds: number, moodBefore: Mood | null): Promise<Play> {
       const { data, error } = await client
         .from('plays')
-        .insert({ track_id: trackId, last_position_seconds: Math.round(positionSeconds) })
+        .insert({
+          track_id: trackId,
+          last_position_seconds: Math.round(positionSeconds),
+          mood_before: moodBefore,
+        })
         .select(PLAY_COLUMNS)
         .single<PlayRow>();
       if (error) throw new Error(error.message);

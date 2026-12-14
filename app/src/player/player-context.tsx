@@ -19,6 +19,7 @@ import { Platform } from 'react-native';
 import { findTheme, type Track } from '@/data/catalog';
 import { useCatalog } from '@/data/catalog-context';
 import { useListening } from '@/listening/listening-context';
+import type { Mood } from '@/mood/moods';
 
 import { resolveAudio } from './audio-source';
 import { LOCK_SCREEN_OPTIONS, lockScreenMetadata } from './lock-screen';
@@ -51,6 +52,10 @@ import { startSleepFade, type SleepFade } from './sleep-fade';
  * loop, they always start from the top, and they start with a 30-minute timer when none is set
  * (design §2, Sleep).
  *
+ * When a meditation plays to its end, everyone who asked through `onTrackFinished` is told, which
+ * is how the completion screen (MED-41) appears wherever the person is in the app. A loop never
+ * ends, and a sleep timer stops a track before its end, so neither triggers it.
+ *
  * API facts verified against the installed `expo-audio` 58.0.12 type declarations rather than
  * the docs (AGENTS.md): `useAudioPlayer(source, { updateInterval })`, `player.replace(source)`,
  * `player.seekTo(seconds)`, an `AudioStatus` carrying `currentTime`, `duration`, `playing`,
@@ -73,7 +78,10 @@ type PlayerValue = {
   /** What the file reports, which is what the scrubber must use. 0 until known. */
   durationSeconds: number;
   sleepTimer: SleepTimer;
-  openTrack: (track: Track) => void;
+  /** `moodBefore` is the mood check-in's answer from just before, saved with the listen. */
+  openTrack: (track: Track, moodBefore?: Mood | null) => void;
+  /** Calls `listener` with the track each time a meditation plays to its end. Returns the unsubscribe. */
+  onTrackFinished: (listener: (track: Track) => void) => () => void;
   togglePlay: () => void;
   seekTo: (seconds: number) => void;
   skip: (seconds: number) => void;
@@ -153,8 +161,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const finishListenersRef = useRef(new Set<(track: Track) => void>());
+
+  const onTrackFinished = useCallback((listener: (track: Track) => void) => {
+    const listeners = finishListenersRef.current;
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }, []);
+
   const openTrack = useCallback(
-    (next: Track) => {
+    (next: Track, moodBefore: Mood | null = null) => {
       cancelFade();
       setTrack(next);
 
@@ -177,7 +195,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       player.replace(resolveAudio(next).uri);
       // Safe before the file has loaded: both platforms start as soon as it is ready.
       player.play();
-      recorder?.begin(next.id, start);
+      recorder?.begin(next.id, start, moodBefore);
 
       const metadata = lockScreenMetadata(next, findTheme(catalog, next.themeSlug));
       if (ownsLockScreenRef.current) {
@@ -207,6 +225,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     pendingSeekRef.current = null;
     void player.seekTo(clampPosition(target, status.duration));
   }, [player, status.currentTime, status.duration, status.isLoaded]);
+
+  // `didJustFinish` is true for exactly one status update: the one where the file reached its end.
+  // A sleep sound loops and so never reports it, but the check keeps that true by rule rather than
+  // by a property of the audio module.
+  useEffect(() => {
+    if (!status.didJustFinish || track === null || track.kind === 'sleep') return;
+    for (const listener of finishListenersRef.current) listener(track);
+  }, [status.didJustFinish, track]);
 
   // Every status update goes to the recorder, which decides for itself when to save.
   useEffect(() => {
@@ -311,6 +337,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       durationSeconds: status.duration,
       sleepTimer,
       openTrack,
+      onTrackFinished,
       togglePlay,
       seekTo,
       skip,
@@ -326,6 +353,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       status.duration,
       sleepTimer,
       openTrack,
+      onTrackFinished,
       togglePlay,
       seekTo,
       skip,
