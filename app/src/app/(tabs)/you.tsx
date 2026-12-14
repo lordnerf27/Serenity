@@ -40,6 +40,7 @@ export default function You() {
         <NavRow label="Favourites" onPress={() => router.push('/favourites')} />
         <NavRow label="History" onPress={() => router.push('/history')} />
         <NavRow label="Stats" onPress={() => router.push('/stats')} />
+        <NavRow label="Your month in calm" onPress={() => router.push('/recap')} />
         <NavRow label="Settings" onPress={() => router.push('/settings')} />
       </View>
     </Screen>
