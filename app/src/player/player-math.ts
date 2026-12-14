@@ -64,3 +64,81 @@ export function sleepStopPosition(timer: SleepTimer, positionSeconds: number): n
   const from = Number.isFinite(positionSeconds) && positionSeconds > 0 ? positionSeconds : 0;
   return from + timer * 60;
 }
+
+/**
+ * How long the sleep timer spends fading the audio out (MED-35).
+ *
+ * The fade ends *at* the chosen time rather than starting there, so "20 min" means twenty
+ * minutes of listening. Ten seconds to match the fade the audio pipeline puts on the end of
+ * every track (`content/pipeline/src/mix.ts`), so the two never sound like different apps.
+ */
+export const SLEEP_FADE_SECONDS = 10;
+
+/**
+ * Where the fade begins, in the track's timeline, for a timer that stops at `stopPosition`.
+ *
+ * Never before the current position matters: a timer set with less than the fade left simply
+ * fades from wherever it is, rather than jumping the volume down.
+ */
+export function fadeStartPosition(stopPosition: number): number {
+  return Math.max(0, stopPosition - SLEEP_FADE_SECONDS);
+}
+
+/**
+ * The volume for a fade that is `secondsIntoFade` old, from 1 down to 0.
+ *
+ * Linear in amplitude, which is what ffmpeg's `afade` does by default and therefore what the
+ * end of every track already sounds like.
+ */
+export function fadeVolume(secondsIntoFade: number, fadeSeconds = SLEEP_FADE_SECONDS): number {
+  if (!Number.isFinite(fadeSeconds) || fadeSeconds <= 0) return 0;
+  if (!Number.isFinite(secondsIntoFade) || secondsIntoFade <= 0) return 1;
+  if (secondsIntoFade >= fadeSeconds) return 0;
+  return 1 - secondsIntoFade / fadeSeconds;
+}
+
+/** The timer a sleep sound starts with when none is set (design §2, Sleep). */
+export const SLEEP_SOUND_DEFAULT_TIMER = 30;
+
+/**
+ * How many times a looping sleep sound has wrapped back to its start.
+ *
+ * A loop's own position goes back to zero every lap, so on its own it cannot count down a
+ * thirty-minute timer over a ten-minute loop. A jump back of more than half the loop is a wrap:
+ * the player screen offers no scrubber or skip for sleep sounds, so nothing else moves a loop
+ * backwards that far.
+ */
+export function lapsAfter(
+  laps: number,
+  previousSeconds: number,
+  currentSeconds: number,
+  durationSeconds: number,
+): number {
+  if (!(durationSeconds > 0)) return laps;
+  return previousSeconds - currentSeconds > durationSeconds / 2 ? laps + 1 : laps;
+}
+
+/** Position along everything played so far, laps included — what the sleep timer measures. */
+export function timelinePosition(
+  laps: number,
+  currentSeconds: number,
+  durationSeconds: number,
+): number {
+  const lapLength = durationSeconds > 0 ? durationSeconds : 0;
+  return laps * lapLength + (Number.isFinite(currentSeconds) ? currentSeconds : 0);
+}
+
+/**
+ * How close to its starting point a newly opened file has to report before its status is trusted.
+ *
+ * `expo-audio`'s status does not say which file it describes, so for a moment after `replace` it
+ * can still carry the previous track's position — near its end, perhaps, which would set off a
+ * sleep timer's fade or count a lap that never happened. A new file always starts at the top, so
+ * a position at or before the start (give or take one status interval) means the new file has
+ * taken over.
+ */
+const NEW_SOURCE_TOLERANCE_SECONDS = 2;
+
+export function isFromNewSource(positionSeconds: number, startSeconds: number): boolean {
+  return positionSeconds <= startSeconds + NEW_SOURCE_TOLERANCE_SECONDS;
+}

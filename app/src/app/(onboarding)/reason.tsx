@@ -9,13 +9,14 @@ import type { Persona } from '@/data/catalog';
 import { PERSONA_CHOICES } from '@/onboarding/personas';
 
 /**
- * Step 1 of 2: "What brings you here?" (design §2).
+ * Step 1 of 3: "What brings you here?" (design §2).
  *
  * One answer, and skipping is allowed — the only thing the answer does is decide which theme Home
  * leads with, so refusing to answer costs the person nothing and must not block them.
  *
- * The answer is not saved here. It is passed to the trial step and written once, at the end, so
- * someone who closes the app mid-flow is asked again rather than left half-onboarded.
+ * The answer is not saved here. It is carried through the remaining steps and written once, at
+ * the end, so someone who closes the app mid-flow is asked again rather than left half-onboarded.
+ * The reminder in step 2 is the exception, and says why.
  */
 export default function ReasonStep() {
   const router = useRouter();
@@ -24,7 +25,7 @@ export default function ReasonStep() {
 
   function next(persona: Persona | null) {
     router.push({
-      pathname: '/trial',
+      pathname: '/reminder',
       params: persona === null ? {} : { persona },
     });
   }
@@ -36,7 +37,7 @@ export default function ReasonStep() {
         showsVerticalScrollIndicator={false}
       >
         <View className="h-11 flex-row items-center justify-between">
-          <Caption className="text-text-muted">Step 1 of 2</Caption>
+          <Caption className="text-text-muted">Step 1 of 3</Caption>
           <TextButton label="Skip" onPress={() => next(null)} />
         </View>
 

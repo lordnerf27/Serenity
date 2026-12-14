@@ -1,5 +1,6 @@
+import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, View } from 'react-native';
+import { Animated, Easing, Pressable, View } from 'react-native';
 
 import { BackButton } from '@/components/back-button';
 import { PrimaryButton, SecondaryButton } from '@/components/button';
@@ -14,6 +15,7 @@ import {
   type BreathPattern,
   type Position,
 } from '@/breathe/patterns';
+import { useReduceMotion } from '@/lib/use-reduce-motion';
 
 /**
  * The breathing exercise (design §1, listed under MED-37).
@@ -33,8 +35,10 @@ import {
  * instruction carries the exercise on its own. Design §3 asks for that on the player's visual; a
  * pulsing circle is the stronger case for it.
  *
- * Not here: the light haptic tap at the end of a cycle (design §3). It needs `expo-haptics` and
- * cannot be judged except on a real phone, so it goes in with the first device pass.
+ * A light haptic tap marks the end of each whole breath (design §3), so the exercise can be
+ * followed with eyes closed. The phone's own settings decide whether it is felt: iOS skips it when
+ * system haptics are off, Android when touch vibration is. Its strength has not been judged on a
+ * real phone yet.
  */
 
 /** How small the circle gets at the bottom of a breath, as a fraction of its full size. */
@@ -44,7 +48,7 @@ const CIRCLE_SIZE = 220;
 export default function BreatheScreen() {
   const [pattern, setPattern] = useState<BreathPattern>(DEFAULT_PATTERN);
   const [position, setPosition] = useState<Position | null>(null);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const reduceMotion = useReduceMotion();
 
   // Held in state rather than a ref so it is created exactly once and never read during render.
   const [scale] = useState(() => new Animated.Value(MIN_SCALE));
@@ -53,21 +57,6 @@ export default function BreatheScreen() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const running = position !== null;
-
-  // Ask the phone, and keep listening: Reduce Motion can be turned on while the app is open.
-  useEffect(() => {
-    let cancelled = false;
-    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      if (!cancelled) setReduceMotion(enabled);
-    });
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
-      setReduceMotion(enabled);
-    });
-    return () => {
-      cancelled = true;
-      subscription.remove();
-    };
-  }, []);
 
   const stop = useCallback(() => {
     if (timer.current !== null) {
@@ -93,6 +82,7 @@ export default function BreatheScreen() {
       if (timer.current !== null) clearTimeout(timer.current);
       const begun = Date.now();
       startedAt.current = begun;
+      let cyclesSoFar = 0;
 
       /**
        * Show the phase the clock is in, animate the circle for whatever is left of it, and come
@@ -108,6 +98,12 @@ export default function BreatheScreen() {
         const remaining = secondsUntilNextPhase(chosen, elapsed);
 
         setPosition(next);
+
+        if (next.completedCycles > cyclesSoFar) {
+          cyclesSoFar = next.completedCycles;
+          // Not awaited, and a failure ignored: a missing tap must never hold up the next phase.
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        }
 
         const target = next.phase.kind === 'in' || next.phase.kind === 'hold-in' ? 1 : MIN_SCALE;
         if (next.phase.kind === 'in' || next.phase.kind === 'out') {

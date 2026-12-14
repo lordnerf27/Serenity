@@ -11,7 +11,9 @@ import { readAnswers, writeAnswers } from './onboarding-store';
  * Whether this account has been through onboarding, and its answers.
  *
  * Read once per sign-in rather than on every screen that wants the persona: the answers change
- * about once in an account's life, and Home asking storage on each render would be absurd.
+ * about once in an account's life, and Home asking for them on each render would be absurd.
+ * Where they are read from, and how the device's copy and `profiles` are reconciled, is
+ * `onboarding-store.ts`'s business and no screen's.
  *
  * Someone who is signed out has no answers and needs no onboarding — the question only makes
  * sense once there is an account to attach it to.
@@ -67,9 +69,9 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         completedAt: new Date().toISOString(),
       };
 
-      // Kept in memory whether or not the write succeeded: a phone with no room left must not
-      // trap someone on the first question. The questions come back next launch, which is a far
-      // smaller problem than an app you cannot get into.
+      // Kept in memory whether or not the write succeeded: a phone with no room left, or no
+      // signal, must not trap someone on the first question. The questions come back next launch,
+      // which is a far smaller problem than an app you cannot get into.
       await writeAnswers(userId, answers);
       setLoaded({ userId, answers });
     },

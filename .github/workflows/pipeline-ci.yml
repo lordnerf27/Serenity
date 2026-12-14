@@ -6,12 +6,14 @@ name: Pipeline CI
 # installed first. No API keys: the tests build a track with the pipeline's stand-in voice (noise),
 # which is the whole point of having one — the real ElevenLabs voice needs a key (MED-11) and
 # would cost credits on every push.
+#
+# No `paths:` filter, for the reason spelled out in app-ci.yml: a required check that never runs
+# is a check that is expected forever, which would make anything outside these paths unmergeable
+# and unpushable (D31).
 on:
   pull_request:
-    paths: ['content/pipeline/**', '.github/workflows/pipeline-ci.yml']
   push:
     branches: [main]
-    paths: ['content/pipeline/**', '.github/workflows/pipeline-ci.yml']
 
 jobs:
   check:

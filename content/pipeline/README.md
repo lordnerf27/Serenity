@@ -26,13 +26,14 @@ Output goes to `content/pipeline/build/<theme>/` (not committed). Options: `--vo
 
 - **Scripts**: `docs/content/scripts/<theme>/<NN>-<slug>.md`. The folder name must match the script's `theme`.
 - **Music beds**: `content/beds/<bed>.wav`, where `<bed>` is the script's `bed` field. Beds are licensed audio and are not committed to git.
-- **Voice**: `placeholder` (default) makes speech-shaped noise lasting as long as each line would take to say. It proves timing and the mix without a paid API.
+- **Voice**: `--voice placeholder` (default) makes speech-shaped noise lasting as long as each line would take to say. It proves timing and the mix without a paid API.
+  `--voice elevenlabs` is the real narration; it reads its settings from `content/pipeline/.env` (see `.env.example`) and needs at least `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID`. Clips are cached by voice id *and* settings, so a build re-run after a key arrives only pays for lines it has not voiced.
 
 ## Not built yet
 
 | Step | Waiting on |
 |---|---|
-| ElevenLabs voice provider | API key (MED-11) and the chosen voice (MED-49) |
+| Real narration (the provider is built; nothing has been voiced) | API key (MED-11) and the chosen voice (MED-49) |
 | Upload `.m4a` to storage | Cloudflare R2 bucket (MED-29) |
 | Write metadata into the `tracks` table | Migrations applied (MED-21, MED-25) |
 

@@ -1,4 +1,5 @@
-import { themes } from '@/data/catalog';
+import { meditationThemes } from '@/data/catalog';
+import { testCatalog } from '@/test-support/catalog-fixture';
 
 import { PERSONA_CHOICES, themeForPersona } from '../personas';
 
@@ -24,23 +25,23 @@ describe('PERSONA_CHOICES', () => {
 describe('themeForPersona', () => {
   it('finds a theme for every answer, so no answer leads nowhere', () => {
     for (const choice of PERSONA_CHOICES) {
-      expect(themeForPersona(choice.persona)).toBeDefined();
+      expect(themeForPersona(testCatalog, choice.persona)).toBeDefined();
     }
   });
 
   it('matches the theme that claims that persona', () => {
-    expect(themeForPersona('stress')?.slug).toBe('stress-relief');
-    expect(themeForPersona('student')?.slug).toBe('study-mode');
+    expect(themeForPersona(testCatalog, 'stress')?.slug).toBe('stress-relief');
+    expect(themeForPersona(testCatalog, 'student')?.slug).toBe('study-mode');
   });
 
   it('has nothing to recommend when the question was skipped', () => {
-    expect(themeForPersona(null)).toBeUndefined();
+    expect(themeForPersona(testCatalog, null)).toBeUndefined();
   });
 
   it('leaves no theme without a persona, which would make it unreachable from onboarding', () => {
     const claimed = new Set(PERSONA_CHOICES.map((choice) => choice.persona));
-    for (const theme of themes) {
-      expect(claimed.has(theme.persona)).toBe(true);
+    for (const theme of meditationThemes(testCatalog)) {
+      expect(theme.persona !== null && claimed.has(theme.persona)).toBe(true);
     }
   });
 });

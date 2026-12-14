@@ -5,14 +5,14 @@ import { asPersona } from './personas';
 /**
  * What onboarding collects, and how it is written down.
  *
- * The shape mirrors the columns MED-26's migration adds to `profiles` — `persona`, `goals`,
- * `onboarding_completed_at` — so when that migration is applied (it needs the database password,
- * D18) moving these answers to Supabase is a field-for-field copy rather than a redesign.
+ * The shape mirrors three columns of `profiles` — `persona`, `goals`,
+ * `onboarding_completed_at` — which are live as of 7 December (checked against the REST API, not
+ * assumed from the migration file). `answersFromRow` and `rowFromAnswers` are that mapping.
  *
- * Parsing is separate from storage, and deliberately paranoid: this JSON comes off the device,
- * where a half-written record, an older version of the app or a hand-edited value are all
- * possible. Anything it does not recognise reads as "no answer", which only costs a
- * personalisation.
+ * Parsing is separate from storage, and deliberately paranoid about both sources. The JSON comes
+ * off the device, where a half-written record, an older version of the app or a hand-edited value
+ * are all possible; the row comes off a server that a future migration could widen. Anything
+ * neither recognises reads as "no answer", which only costs a personalisation.
  */
 
 export type OnboardingAnswers = {
@@ -23,6 +23,19 @@ export type OnboardingAnswers = {
   /** ISO timestamp. Set once, and its presence is what "onboarding is done" means. */
   completedAt: string;
 };
+
+/** The three `profiles` columns the answers live in. Nullable as the database has them. */
+export type AnswerRow = {
+  persona: string | null;
+  goals: string[] | null;
+  onboarding_completed_at: string | null;
+};
+
+/** The personas in an unknown list, with anything unrecognised dropped. */
+function personaList(value: unknown): Persona[] {
+  if (!Array.isArray(value)) return [];
+  return value.map(asPersona).filter((persona): persona is Persona => persona !== null);
+}
 
 export function serializeAnswers(answers: OnboardingAnswers): string {
   return JSON.stringify(answers);
@@ -44,10 +57,33 @@ export function parseAnswers(raw: string | null): OnboardingAnswers | null {
   // The timestamp is the one field that must be there: it is what marks onboarding as finished.
   if (typeof record.completedAt !== 'string' || record.completedAt.length === 0) return null;
 
-  const goals = Array.isArray(record.goals)
-    ? record.goals.map(asPersona).filter((persona): persona is Persona => persona !== null)
-    : [];
-  const persona = asPersona(record.persona);
+  return {
+    persona: asPersona(record.persona),
+    goals: personaList(record.goals),
+    completedAt: record.completedAt,
+  };
+}
 
-  return { persona, goals, completedAt: record.completedAt };
+/**
+ * Null when the row says onboarding has not been finished — which includes a missing row, and a
+ * row whose other answers are set but whose timestamp is not.
+ */
+export function answersFromRow(row: AnswerRow | null): OnboardingAnswers | null {
+  if (row === null) return null;
+  if (typeof row.onboarding_completed_at !== 'string' || row.onboarding_completed_at.length === 0) {
+    return null;
+  }
+  return {
+    persona: asPersona(row.persona),
+    goals: personaList(row.goals),
+    completedAt: row.onboarding_completed_at,
+  };
+}
+
+export function rowFromAnswers(answers: OnboardingAnswers): AnswerRow {
+  return {
+    persona: answers.persona,
+    goals: answers.goals,
+    onboarding_completed_at: answers.completedAt,
+  };
 }

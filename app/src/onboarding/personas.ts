@@ -1,5 +1,4 @@
-import type { Persona } from '@/data/catalog';
-import { themes } from '@/data/catalog';
+import { meditationThemes, type Catalog, type Persona, type Theme } from '@/data/catalog';
 
 /**
  * The five answers to "What brings you here?" (design §2), and what each one changes.
@@ -41,7 +40,7 @@ export function asPersona(value: unknown): Persona | null {
  * skipped. Every persona matches exactly one theme today; `find` rather than a second lookup
  * table so the mapping cannot fall out of step with the catalog.
  */
-export function themeForPersona(persona: Persona | null) {
+export function themeForPersona(catalog: Catalog, persona: Persona | null): Theme | undefined {
   if (persona === null) return undefined;
-  return themes.find((theme) => theme.persona === persona);
+  return meditationThemes(catalog).find((theme) => theme.persona === persona);
 }

@@ -1,10 +1,11 @@
 // One command builds one track: script → voice → narration → mix → master → metadata.
 //
-//   npm run build-track -- <script.md> [--voice placeholder] [--beds <dir>] [--out <dir>]
+//   npm run build-track -- <script.md> [--voice placeholder|elevenlabs] [--beds <dir>] [--out <dir>]
 //
 // Outputs <out>/<theme>/<slug>.m4a and <slug>.json; intermediate files and cached
 // voice clips go to <out>/<theme>/<slug>.work/. Upload to storage is a later step (MED-29).
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -101,6 +102,13 @@ function formatMinutes(seconds: number): string {
 }
 
 if (import.meta.main) {
+  // Keys for the voice providers live in content/pipeline/.env, which git ignores. Loaded only
+  // when the file is there: the placeholder voice needs no keys, and a build should not demand
+  // one. Reading it only here, in the CLI, keeps the library side of the pipeline free of
+  // environment surprises when it is imported by a test.
+  const envFile = path.join(PIPELINE_DIR, '.env');
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
+
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
@@ -110,7 +118,7 @@ if (import.meta.main) {
     },
   });
   if (positionals.length !== 1) {
-    console.error('Usage: npm run build-track -- <script.md> [--voice placeholder] [--beds <dir>] [--out <dir>]');
+    console.error('Usage: npm run build-track -- <script.md> [--voice placeholder|elevenlabs] [--beds <dir>] [--out <dir>]');
     process.exit(1);
   }
   const metadata = await buildTrack(path.resolve(positionals[0]), {

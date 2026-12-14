@@ -19,7 +19,7 @@ import {
 } from '@/paywall/plans';
 
 /**
- * Step 2 of 2: the trial offer — the paywall in its onboarding form (MED-42, design §2).
+ * Step 3 of 3: the trial offer — the paywall in its onboarding form (MED-42, design §2).
  *
  * Both buttons finish onboarding and open the app, because today they do the same thing: there is
  * no billing yet (MED-67), and every track is free until there is. When RevenueCat is wired up,
@@ -53,7 +53,7 @@ export default function TrialStep() {
         showsVerticalScrollIndicator={false}
       >
         <View className="h-11 justify-center">
-          <Caption className="text-text-muted">Step 2 of 2</Caption>
+          <Caption className="text-text-muted">Step 3 of 3</Caption>
         </View>
 
         <ScreenTitle className="mt-6">Try everything free for {TRIAL_DAYS} days</ScreenTitle>

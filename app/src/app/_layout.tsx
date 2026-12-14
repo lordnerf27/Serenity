@@ -8,6 +8,10 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { AuthProvider, useAuth } from '@/auth/auth-context';
+import { CompletionWatcher } from '@/components/completion-watcher';
+import { CatalogProvider } from '@/data/catalog-context';
+import { FavouritesProvider } from '@/favourites/favourites-context';
+import { ListeningProvider } from '@/listening/listening-context';
 import { OnboardingProvider, useOnboarding } from '@/onboarding/onboarding-context';
 import { PlayerProvider } from '@/player/player-context';
 import { ProfileProvider } from '@/profile/profile-context';
@@ -29,17 +33,26 @@ export default function RootLayout() {
     return null;
   }
 
+  // The catalog does not depend on who is signed in (D20), so it sits outside auth; listening
+  // history and favourites belong to an account and sit inside it. The player records listens,
+  // so it sits inside both.
   return (
-    <AuthProvider>
-      <ProfileProvider>
-        <OnboardingProvider>
-          <PlayerProvider>
-            <StatusBar style="light" />
-            <RootStack />
-          </PlayerProvider>
-        </OnboardingProvider>
-      </ProfileProvider>
-    </AuthProvider>
+    <CatalogProvider>
+      <AuthProvider>
+        <ProfileProvider>
+          <OnboardingProvider>
+            <ListeningProvider>
+              <FavouritesProvider>
+                <PlayerProvider>
+                  <StatusBar style="light" />
+                  <RootStack />
+                </PlayerProvider>
+              </FavouritesProvider>
+            </ListeningProvider>
+          </OnboardingProvider>
+        </ProfileProvider>
+      </AuthProvider>
+    </CatalogProvider>
   );
 }
 
@@ -79,38 +92,51 @@ function RootStack() {
         ? '/reason'
         : '/';
 
+  const inApp = signedIn && !resettingPassword && !onboardingNeeded;
+
   return (
-    <Stack
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg.base } }}
-    >
-      {/* A reset link signs you in, so this has to win over everything else: without it the app
+    <>
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg.base } }}
+      >
+        {/* A reset link signs you in, so this has to win over everything else: without it the app
           would drop you on Home having forgotten why you opened the email. */}
-      <Stack.Protected guard={resettingPassword} redirectTo={destination}>
-        <Stack.Screen name="reset-password" />
-      </Stack.Protected>
+        <Stack.Protected guard={resettingPassword} redirectTo={destination}>
+          <Stack.Screen name="reset-password" />
+        </Stack.Protected>
 
-      <Stack.Protected
-        guard={signedIn && !resettingPassword && onboardingNeeded}
-        redirectTo={destination}
-      >
-        <Stack.Screen name="(onboarding)" />
-      </Stack.Protected>
+        <Stack.Protected
+          guard={signedIn && !resettingPassword && onboardingNeeded}
+          redirectTo={destination}
+        >
+          <Stack.Screen name="(onboarding)" />
+        </Stack.Protected>
 
-      <Stack.Protected
-        guard={signedIn && !resettingPassword && !onboardingNeeded}
-        redirectTo={destination}
-      >
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="theme/[slug]" />
-        <Stack.Screen name="breathe" />
-        <Stack.Screen name="settings" />
-        {/* The player rises over the tabs and leaves the audio playing when dismissed (design §3). */}
-        <Stack.Screen name="player" options={{ presentation: 'modal' }} />
-      </Stack.Protected>
+        <Stack.Protected guard={inApp} redirectTo={destination}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="theme/[slug]" />
+          <Stack.Screen name="track/[id]" />
+          <Stack.Screen name="breathe" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="favourites" />
+          <Stack.Screen name="history" />
+          <Stack.Screen name="stats" />
+          <Stack.Screen name="recap" />
+          {/* The player rises over the tabs and leaves the audio playing when dismissed (design §3). */}
+          <Stack.Screen name="player" options={{ presentation: 'modal' }} />
+          {/* The mood check-in before a meditation, and the completion card after it (MED-41). */}
+          <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
+          <Stack.Screen
+            name="complete"
+            options={{ presentation: 'modal', gestureEnabled: false }}
+          />
+        </Stack.Protected>
 
-      <Stack.Protected guard={!signedIn && !resettingPassword} redirectTo={destination}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-    </Stack>
+        <Stack.Protected guard={!signedIn && !resettingPassword} redirectTo={destination}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+      </Stack>
+      {inApp ? <CompletionWatcher /> : null}
+    </>
   );
 }
