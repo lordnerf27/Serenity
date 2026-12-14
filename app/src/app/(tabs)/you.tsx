@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { LoadingBlocks } from '@/components/loading-blocks';
 import { ErrorState } from '@/components/error-state';
@@ -9,6 +9,7 @@ import { Body, Secondary } from '@/components/text';
 import { WeekChart } from '@/components/week-chart';
 import { useListening } from '@/listening/listening-context';
 import { streakDays, thisWeek, totalMinutes } from '@/listening/stats';
+import { avatarName } from '@/profile/avatar';
 import { useProfile } from '@/profile/profile-context';
 
 /**
@@ -18,11 +19,20 @@ import { useProfile } from '@/profile/profile-context';
  */
 export default function You() {
   const router = useRouter();
-  const { displayName } = useProfile();
+  const { displayName, avatarEmoji } = useProfile();
 
   return (
     <Screen title="You">
-      {displayName === null ? null : <Body className="-mt-2 mb-6">{displayName}</Body>}
+      <View className="-mt-2 mb-6 flex-row items-center gap-3">
+        <View
+          className="h-14 w-14 items-center justify-center rounded-full bg-bg-raised"
+          accessible
+          accessibilityLabel={`Avatar: ${avatarName(avatarEmoji)}`}
+        >
+          <Text className="text-[28px] leading-[36px]">{avatarEmoji}</Text>
+        </View>
+        <Body className="flex-1">{displayName ?? 'Add your name in Settings'}</Body>
+      </View>
 
       <ListeningSummary />
 

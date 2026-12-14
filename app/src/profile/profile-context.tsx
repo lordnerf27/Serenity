@@ -16,13 +16,13 @@ import {
   type ReminderTime,
 } from '@/reminders/reminder-time';
 
+import { avatarOrDefault, DEFAULT_AVATAR } from './avatar';
 import { normalizeDisplayName } from './display-name';
 
 /**
  * The signed-in person's row in `profiles`.
  *
- * The name and the daily reminder, which are the columns the app has something to say about:
- * `avatar_emoji` waits for a picker and the onboarding columns belong to
+ * The name, the avatar and the daily reminder; the onboarding columns belong to
  * `onboarding-store.ts`. The row itself is created by the `on_auth_user_created` trigger at
  * sign-up (D13), so this never inserts — it reads and updates.
  *
@@ -44,6 +44,8 @@ import { normalizeDisplayName } from './display-name';
 type ProfileValue = {
   /** Null when not loaded yet, or when the person has not set a name. */
   displayName: string | null;
+  /** One emoji from `AVATARS`; the default until loaded or when nothing was picked. */
+  avatarEmoji: string;
   /**
    * The daily reminder as this phone will actually deliver it: null when it is off, or when the
    * account wants one and the phone is not holding it (refused permission, a reinstall).
@@ -52,6 +54,7 @@ type ProfileValue = {
   isLoading: boolean;
   /** Resolves to the sentence to show on failure, or null on success. */
   saveDisplayName: (name: string) => Promise<string | null>;
+  saveAvatar: (emoji: string) => Promise<string | null>;
   /**
    * Turns the reminder on at `time`, or off when `time` is null, and saves the choice to the
    * account. Resolves to the sentence to show on failure — which includes a refused notification
@@ -62,7 +65,10 @@ type ProfileValue = {
 
 const ProfileContext = createContext<ProfileValue | null>(null);
 
-type Loaded = { userId: string; displayName: string | null; reminder: ReminderTime | null };
+type Fields = { displayName: string | null; avatarEmoji: string; reminder: ReminderTime | null };
+type Loaded = Fields & { userId: string };
+
+const NOTHING_SET: Fields = { displayName: null, avatarEmoji: DEFAULT_AVATAR, reminder: null };
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
@@ -79,7 +85,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
     void client
       .from('profiles')
-      .select('display_name, reminder_enabled, reminder_time')
+      .select('display_name, avatar_emoji, reminder_enabled, reminder_time')
       .eq('id', userId)
       .maybeSingle()
       .then(async ({ data }) => {
@@ -88,7 +94,12 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         const row = data as ProfileRow | null;
         const reminder = await resolveReminder(row);
         if (cancelled) return;
-        setLoaded({ userId, displayName: row?.display_name ?? null, reminder });
+        setLoaded({
+          userId,
+          displayName: row?.display_name ?? null,
+          avatarEmoji: avatarOrDefault(row?.avatar_emoji),
+          reminder,
+        });
       });
 
     return () => {
@@ -111,7 +122,26 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       if (error !== null) {
         return 'Could not save your name. Check your connection and try again.';
       }
-      setLoaded((previous) => ({ userId, displayName, reminder: reminderOf(previous, userId) }));
+      setLoaded((previous) => ({ ...fieldsOf(previous, userId), userId, displayName }));
+      return null;
+    },
+    [client, userId],
+  );
+
+  const saveAvatar = useCallback(
+    async (emoji: string) => {
+      if (client === null || userId === null) {
+        return 'Could not save your avatar in this build.';
+      }
+      const avatarEmoji = avatarOrDefault(emoji);
+      const { error } = await client
+        .from('profiles')
+        .update({ avatar_emoji: avatarEmoji })
+        .eq('id', userId);
+      if (error !== null) {
+        return 'Could not save your avatar. Check your connection and try again.';
+      }
+      setLoaded((previous) => ({ ...fieldsOf(previous, userId), userId, avatarEmoji }));
       return null;
     },
     [client, userId],
@@ -146,11 +176,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         return 'Could not save your reminder. Check your connection and try again.';
       }
 
-      setLoaded((previous) => ({
-        userId,
-        displayName: displayNameOf(previous, userId),
-        reminder: time,
-      }));
+      setLoaded((previous) => ({ ...fieldsOf(previous, userId), userId, reminder: time }));
       return null;
     },
     [client, userId],
@@ -159,31 +185,33 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ProfileValue>(
     () => ({
       displayName: current?.displayName ?? null,
+      avatarEmoji: current?.avatarEmoji ?? DEFAULT_AVATAR,
       reminder: current?.reminder ?? null,
       isLoading: userId !== null && current === null,
       saveDisplayName,
+      saveAvatar,
       saveReminder,
     }),
-    [userId, current, saveDisplayName, saveReminder],
+    [userId, current, saveDisplayName, saveAvatar, saveReminder],
   );
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }
 
 /**
- * The parts of what was loaded that a save does not touch — and only when it belongs to this
- * account. Someone who signed out and in as someone else must not inherit a name or a reminder.
+ * What was loaded, as the base a save changes one field of — and only when it belongs to this
+ * account. Someone who signed out and in as someone else must not inherit a name, an avatar or a
+ * reminder.
  */
-function displayNameOf(previous: Loaded | null, userId: string): string | null {
-  return previous !== null && previous.userId === userId ? previous.displayName : null;
-}
-
-function reminderOf(previous: Loaded | null, userId: string): ReminderTime | null {
-  return previous !== null && previous.userId === userId ? previous.reminder : null;
+function fieldsOf(previous: Loaded | null, userId: string): Fields {
+  if (previous === null || previous.userId !== userId) return NOTHING_SET;
+  const { displayName, avatarEmoji, reminder } = previous;
+  return { displayName, avatarEmoji, reminder };
 }
 
 type ProfileRow = {
   display_name: string | null;
+  avatar_emoji: string | null;
   reminder_enabled: boolean | null;
   reminder_time: string | null;
 };

@@ -4,6 +4,7 @@ import {
   Alert,
   Pressable,
   Switch,
+  Text,
   View,
   type TextInputInstance,
 } from 'react-native';
@@ -17,6 +18,7 @@ import { ScreenScroll } from '@/components/screen';
 import { Caption, ScreenTitle, SectionTitle, Secondary } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { TimeStepper } from '@/components/time-stepper';
+import { AVATARS } from '@/profile/avatar';
 import { displayNameProblem } from '@/profile/display-name';
 import { useProfile } from '@/profile/profile-context';
 import {
@@ -29,7 +31,7 @@ import colors from '@/theme/colors';
 /**
  * Settings (MED-44), with the parts that have something behind them.
  *
- * Here: your name, the daily reminder, your email, signing out, deleting the account (MED-30), and
+ * Here: your name, your avatar, the daily reminder, your email, signing out, deleting the account (MED-30), and
  * changing your password. Each is wired to something real today.
  *
  * Not here, and deliberately not as rows that do nothing: the subscription and "restore
@@ -44,6 +46,9 @@ export default function SettingsScreen() {
 
       <View className="mt-8">
         <NameSection />
+      </View>
+      <View className="mt-10">
+        <AvatarSection />
       </View>
       <View className="mt-10">
         <ReminderSection />
@@ -119,6 +124,55 @@ function NameSection() {
         disabled={!changed || isLoading}
         onPress={() => void save()}
       />
+    </View>
+  );
+}
+
+/**
+ * The avatar shown on the You tab: one tap picks and saves it. A grid of the sixteen, the chosen
+ * one ringed in the accent colour and announced as selected.
+ */
+function AvatarSection() {
+  const { avatarEmoji, isLoading, saveAvatar } = useProfile();
+  const [saving, setSaving] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function pick(emoji: string) {
+    if (emoji === avatarEmoji) return;
+    setProblem(null);
+    setSaving(emoji);
+    const failure = await saveAvatar(emoji);
+    setSaving(null);
+    setProblem(failure);
+  }
+
+  return (
+    <View>
+      <SectionTitle>Your avatar</SectionTitle>
+      <Caption className="mb-4 mt-1">Shown beside your name on the You tab.</Caption>
+
+      {problem === null ? null : <Notice tone="error" message={problem} />}
+
+      <View className="flex-row flex-wrap gap-2">
+        {AVATARS.map(({ emoji, name }) => {
+          const chosen = (saving ?? avatarEmoji) === emoji;
+          return (
+            <Pressable
+              key={emoji}
+              className={`h-14 w-14 items-center justify-center rounded-2xl bg-bg-raised active:bg-bg-overlay ${
+                chosen ? 'border-2 border-accent' : ''
+              }`}
+              onPress={() => void pick(emoji)}
+              disabled={isLoading || saving !== null}
+              accessibilityRole="button"
+              accessibilityLabel={name}
+              accessibilityState={{ selected: chosen, disabled: isLoading || saving !== null }}
+            >
+              <Text className="text-[28px] leading-[36px]">{emoji}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
