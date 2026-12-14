@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { findTheme, type Track } from '@/data/catalog';
@@ -12,8 +13,9 @@ import colors from '@/theme/colors';
 import { Body, Caption, Secondary } from './text';
 
 /**
- * One track in a list. Tapping it starts the track — where you left off, if you had started it —
- * and opens the player.
+ * One track in a list. Tapping a meditation opens its detail page (design §2: theme page → track
+ * detail → player); tapping a sleep sound starts it at once, because a loop has nothing to read
+ * about and is chosen to be heard.
  *
  * The mark on the left is the wireframe's per-track progress (design §2, theme page): ✓ finished,
  * ◐ started, nothing for not yet played. An empty slot is kept for unplayed tracks so the titles
@@ -24,6 +26,7 @@ import { Body, Caption, Secondary } from './text';
 export function TrackRow({ track, showTheme = false }: { track: Track; showTheme?: boolean }) {
   const { catalog } = useCatalog();
   const themeTitle = showTheme ? findTheme(catalog, track.themeSlug)?.title : undefined;
+  const router = useRouter();
   const openTrack = useOpenTrack();
   const { track: current, playing } = usePlayer();
   const { progressFor } = useListening();
@@ -38,7 +41,11 @@ export function TrackRow({ track, showTheme = false }: { track: Track; showTheme
       accessibilityRole="button"
       accessibilityState={{ selected: isCurrent }}
       accessibilityLabel={`${track.title}${themeTitle === undefined ? '' : `, ${themeTitle}`}, ${formatDuration(track.durationSeconds)}${progressLabel}`}
-      onPress={() => openTrack(track)}
+      onPress={() =>
+        track.kind === 'sleep'
+          ? openTrack(track)
+          : router.push({ pathname: '/track/[id]', params: { id: track.id } })
+      }
     >
       <View className="w-5 items-center">
         {progress === 'finished' ? (

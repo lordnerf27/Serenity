@@ -115,6 +115,7 @@ function RootStack() {
         <Stack.Protected guard={inApp} redirectTo={destination}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="theme/[slug]" />
+          <Stack.Screen name="track/[id]" />
           <Stack.Screen name="breathe" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="favourites" />
