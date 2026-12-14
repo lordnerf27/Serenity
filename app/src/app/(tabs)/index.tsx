@@ -49,7 +49,11 @@ function HomeContent({ catalog }: { catalog: Catalog }) {
 
   return (
     <>
-      {streak > 0 ? <Secondary className="-mt-2 mb-6">🔥 {streak}-day streak</Secondary> : null}
+      {streak > 0 ? (
+        <Secondary className="-mt-2 mb-6" accessibilityLabel={`${streak}-day streak`}>
+          🔥 {streak}-day streak
+        </Secondary>
+      ) : null}
 
       {resumable.length === 0 ? null : (
         <Section title="Continue listening">

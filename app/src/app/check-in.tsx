@@ -39,9 +39,7 @@ export default function CheckInScreen() {
       className="flex-1 justify-center bg-bg-base px-5"
       style={{ paddingTop: insets.top, paddingBottom: insets.bottom + 24 }}
     >
-      <ScreenTitle className="text-center" accessibilityRole="header">
-        How are you feeling right now?
-      </ScreenTitle>
+      <ScreenTitle className="text-center">How are you feeling right now?</ScreenTitle>
       <Secondary className="mb-10 mt-2 text-center">Before {track.title}</Secondary>
 
       <MoodPicker onPick={start} />

@@ -72,7 +72,7 @@ type PlayerValue = {
   playing: boolean;
   /** Fetching or buffering — the UI shows the same spinner for both. */
   busy: boolean;
-  /** Playback failure in the audio module's own words, or null. */
+  /** Playback failure in the audio module's own words, or null. Logged, never shown as is. */
   error: string | null;
   positionSeconds: number;
   /** What the file reports, which is what the scrubber must use. 0 until known. */
@@ -233,6 +233,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!status.didJustFinish || track === null || track.kind === 'sleep') return;
     for (const listener of finishListenersRef.current) listener(track);
   }, [status.didJustFinish, track]);
+
+  // The audio module's own words for a failure are for whoever reads the logs; the player screen
+  // shows the person a plain sentence instead.
+  useEffect(() => {
+    if (status.error) console.warn('Playback failed', status.error);
+  }, [status.error]);
 
   // Every status update goes to the recorder, which decides for itself when to save.
   useEffect(() => {

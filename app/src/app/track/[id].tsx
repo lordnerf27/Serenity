@@ -83,7 +83,7 @@ function TrackDetail({ catalog, track }: { catalog: Catalog; track: Track }) {
       </View>
 
       <View className="mt-6">
-        <ScreenTitle accessibilityRole="header">{track.title}</ScreenTitle>
+        <ScreenTitle>{track.title}</ScreenTitle>
         {theme === undefined ? null : (
           <Link href={{ pathname: '/theme/[slug]', params: { slug: theme.slug } }} asChild>
             <Secondary

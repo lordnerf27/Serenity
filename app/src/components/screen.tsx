@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePlayer } from '@/player/player-context';
 
 import { MINI_PLAYER_HEIGHT } from './mini-player';
+import { OfflineStrip } from './offline-strip';
 import { ScreenTitle } from './text';
 
 /**
@@ -34,6 +35,7 @@ export function ScreenScroll({ children }: FrameProps) {
       }}
       showsVerticalScrollIndicator={false}
     >
+      <OfflineStrip />
       {children}
     </ScrollView>
   );

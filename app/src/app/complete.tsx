@@ -65,9 +65,7 @@ function Completion({ track }: { track: Track }) {
   if (step === 'mood') {
     return (
       <View className="flex-1 justify-center bg-bg-base px-5" style={frame}>
-        <ScreenTitle className="text-center" accessibilityRole="header">
-          How are you feeling now?
-        </ScreenTitle>
+        <ScreenTitle className="text-center">How are you feeling now?</ScreenTitle>
         <Secondary className="mb-10 mt-2 text-center">After {track.title}</Secondary>
         <MoodPicker onPick={answer} />
         <View className="mt-10 items-center">
@@ -83,9 +81,7 @@ function Completion({ track }: { track: Track }) {
 
   return (
     <View className="flex-1 justify-center bg-bg-base px-5" style={frame}>
-      <ScreenTitle className="text-center" accessibilityRole="header">
-        Nicely done.
-      </ScreenTitle>
+      <ScreenTitle className="text-center">Nicely done.</ScreenTitle>
 
       <View className="mt-8 flex-row justify-center gap-3">
         <Figure

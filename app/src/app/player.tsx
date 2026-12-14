@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TextButton } from '@/components/button';
 import { Cover } from '@/components/cover';
 import { Scrubber } from '@/components/scrubber';
 import { Body, Caption, ScreenTitle, Secondary } from '@/components/text';
@@ -50,6 +51,7 @@ export default function PlayerScreen() {
     positionSeconds,
     durationSeconds,
     sleepTimer,
+    openTrack,
     togglePlay,
     seekTo,
     skip,
@@ -131,8 +133,19 @@ export default function PlayerScreen() {
       ) : null}
 
       {error !== null ? (
-        <View className="mt-4 rounded-2xl bg-bg-raised px-4 py-3">
-          <Caption className="text-warm-soft">This track could not be played. {error}</Caption>
+        // The audio module's own message is for developers (design §2: never a code), so it is
+        // logged rather than shown; the person gets what to do about it.
+        <View
+          className="mt-4 rounded-2xl bg-bg-raised px-4 py-3"
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+        >
+          <Caption className="text-warm-soft">
+            This track could not be played. Check your connection, then try again.
+          </Caption>
+          <View className="mt-1 self-start">
+            <TextButton label="Try again" onPress={() => openTrack(track)} />
+          </View>
         </View>
       ) : null}
 
