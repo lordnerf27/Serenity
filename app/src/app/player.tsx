@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TextButton } from '@/components/button';
-import { Cover } from '@/components/cover';
+import { NightScene } from '@/components/night-scene';
 import { Scrubber } from '@/components/scrubber';
 import { Body, Caption, ScreenTitle, Secondary } from '@/components/text';
 import { findTheme } from '@/data/catalog';
@@ -109,7 +109,7 @@ export default function PlayerScreen() {
       </View>
 
       <View className="mt-4 items-center">
-        <Cover themeSlug={track.themeSlug} label={track.title} className="h-64 w-64 rounded-3xl" />
+        <NightScene themeSlug={track.themeSlug} moving={playing} />
       </View>
 
       <View className="mt-8 items-center">
