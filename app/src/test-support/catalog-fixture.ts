@@ -8,6 +8,9 @@ import { catalogFromRows, type ThemeRow, type TrackRow } from '@/data/catalog-ro
  * `catalogFromRows`, the same mapping the app uses, so tests exercise it too.
  */
 
+/** Every fixture track went live here; tests that need a newer one add it themselves. */
+export const FIXTURE_PUBLISHED_AT = '2026-12-01T12:00:00.000Z';
+
 const MEDITATION_MINUTES = [3, 5, 5, 7, 8, 10, 10, 12, 15, 20];
 
 const THEMES: ThemeRow[] = [
@@ -46,6 +49,7 @@ function meditationRows(theme: ThemeRow): TrackRow[] {
     duration_seconds: minutes * 60,
     premium: index !== 0,
     sort_order: index + 1,
+    published_at: FIXTURE_PUBLISHED_AT,
   }));
 }
 
@@ -58,6 +62,7 @@ const SLEEP_ROWS: TrackRow[] = Array.from({ length: 8 }, (_, index) => ({
   duration_seconds: 600,
   premium: index !== 0,
   sort_order: index + 1,
+  published_at: FIXTURE_PUBLISHED_AT,
 }));
 
 export const testCatalog: Catalog = catalogFromRows(

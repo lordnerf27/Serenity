@@ -30,11 +30,12 @@ export type TrackRow = {
   duration_seconds: number;
   premium: boolean;
   sort_order: number;
+  published_at: string | null;
 };
 
 export const THEME_COLUMNS = 'id, slug, title, subtitle, persona, kind, sort_order';
 export const TRACK_COLUMNS =
-  'id, theme_id, slug, title, description, duration_seconds, premium, sort_order';
+  'id, theme_id, slug, title, description, duration_seconds, premium, sort_order, published_at';
 
 const PERSONAS: readonly Persona[] = ['student', 'work', 'anxiety', 'stress', 'relax'];
 const KINDS: readonly ThemeKind[] = ['meditation', 'sleep'];
@@ -81,6 +82,7 @@ export function catalogFromRows(themeRows: ThemeRow[], trackRows: TrackRow[]): C
       durationSeconds: row.duration_seconds,
       premium: row.premium,
       sortOrder: row.sort_order,
+      publishedAt: row.published_at,
       // `audio_key` is deliberately not read yet: turning a key into something playable needs the
       // signed URLs of MED-29, and every key is null today anyway (D35).
       audioUrl: null,

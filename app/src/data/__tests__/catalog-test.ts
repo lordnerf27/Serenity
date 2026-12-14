@@ -5,11 +5,16 @@ import {
   findTrack,
   freeTracks,
   meditationThemes,
+  newThisWeek,
   nextInTheme,
+  searchTracks,
   sleepSounds,
+  sosTrack,
   tracksInTheme,
   windDowns,
   WIND_DOWN_MIN_SECONDS,
+  type Catalog,
+  type Track,
 } from '../catalog';
 
 describe('meditationThemes', () => {
@@ -100,5 +105,116 @@ describe('windDowns', () => {
         .slice(0, 5)
         .map((track) => track.themeSlug),
     ).toEqual(['stress-relief', 'study-mode', 'work-mode', 'anxiety-ease', 'calm-mind']);
+  });
+});
+
+describe('newThisWeek', () => {
+  const now = new Date('2026-12-15T12:00:00.000Z');
+
+  function withDates(dates: Record<string, string | null>): Catalog {
+    return {
+      ...testCatalog,
+      tracks: testCatalog.tracks.map((track) =>
+        track.id in dates ? { ...track, publishedAt: dates[track.id] } : track,
+      ),
+    };
+  }
+
+  it('is empty when nothing went live in the last week', () => {
+    expect(newThisWeek(testCatalog, now)).toEqual([]);
+  });
+
+  it('lists meditations from the last seven days, newest first', () => {
+    const catalog = withDates({
+      'study-mode/track-4': '2026-12-10T09:00:00.000Z',
+      'anxiety-ease/track-2': '2026-12-14T09:00:00.000Z',
+      'calm-mind/track-3': '2026-12-08T11:00:00.000Z',
+      'sleep-sounds/sleep-sound-2': '2026-12-14T09:00:00.000Z',
+    });
+    expect(newThisWeek(catalog, now).map((track) => track.id)).toEqual([
+      'anxiety-ease/track-2',
+      'study-mode/track-4',
+    ]);
+  });
+
+  it('ignores tracks with no date, as in a catalog cached before dates existed', () => {
+    const catalog = withDates({ 'study-mode/track-4': null });
+    expect(newThisWeek(catalog, now)).toEqual([]);
+    const cached = {
+      ...testCatalog,
+      tracks: testCatalog.tracks.map((track) => ({ ...track, publishedAt: undefined })),
+    } as unknown as Catalog;
+    expect(newThisWeek(cached, now)).toEqual([]);
+  });
+});
+
+describe('sosTrack', () => {
+  it('picks the shortest free meditation for most people', () => {
+    expect(sosTrack(testCatalog, 'work')?.id).toBe('stress-relief/track-1');
+    expect(sosTrack(testCatalog, null)?.id).toBe('stress-relief/track-1');
+  });
+
+  it('picks from the anxiety theme for someone who came for anxiety', () => {
+    expect(sosTrack(testCatalog, 'anxiety')?.id).toBe('anxiety-ease/track-1');
+  });
+
+  it('prefers a free track to a shorter premium one', () => {
+    const catalog: Catalog = {
+      ...testCatalog,
+      tracks: testCatalog.tracks.map((track) =>
+        track.id === 'work-mode/track-2' ? { ...track, durationSeconds: 60 } : track,
+      ),
+    };
+    expect(sosTrack(catalog, null)?.id).toBe('stress-relief/track-1');
+  });
+
+  it('is undefined when nothing is short enough', () => {
+    const catalog: Catalog = {
+      ...testCatalog,
+      tracks: testCatalog.tracks.map((track) => ({ ...track, durationSeconds: 900 })),
+    };
+    expect(sosTrack(catalog, 'anxiety')).toBeUndefined();
+  });
+});
+
+describe('searchTracks', () => {
+  const ids = (tracks: Track[]) => tracks.map((track) => track.id);
+
+  it('finds nothing for an empty query', () => {
+    expect(searchTracks(testCatalog, '   ')).toEqual([]);
+  });
+
+  it('matches titles regardless of case and accents', () => {
+    const catalog: Catalog = {
+      ...testCatalog,
+      tracks: testCatalog.tracks.map((track) =>
+        track.id === 'sleep-sounds/sleep-sound-3' ? { ...track, title: 'Café at night' } : track,
+      ),
+    };
+    expect(ids(searchTracks(catalog, 'CAFE'))).toEqual(['sleep-sounds/sleep-sound-3']);
+  });
+
+  it("finds a theme's tracks by the theme name, and every word must match", () => {
+    expect(searchTracks(testCatalog, 'anxiety')).toHaveLength(10);
+    expect(ids(searchTracks(testCatalog, 'anxiety track 10'))).toEqual(['anxiety-ease/track-10']);
+  });
+
+  it('ranks titles that start with the query first, then titles containing it', () => {
+    const catalog: Catalog = {
+      ...testCatalog,
+      tracks: testCatalog.tracks.map((track) => {
+        if (track.id === 'study-mode/track-2') return { ...track, title: 'Deep calm' };
+        if (track.id === 'work-mode/track-3') return { ...track, title: 'Calm focus' };
+        if (track.id === 'stress-relief/track-4') {
+          return { ...track, description: 'A calm walk.' };
+        }
+        return track;
+      }),
+    };
+    expect(ids(searchTracks(catalog, 'calm')).slice(0, 3)).toEqual([
+      'work-mode/track-3',
+      'study-mode/track-2',
+      'stress-relief/track-4',
+    ]);
   });
 });

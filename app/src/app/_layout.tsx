@@ -122,6 +122,7 @@ function RootStack() {
           <Stack.Screen name="history" />
           <Stack.Screen name="stats" />
           <Stack.Screen name="recap" />
+          <Stack.Screen name="search" />
           {/* The player rises over the tabs and leaves the audio playing when dismissed (design §3). */}
           <Stack.Screen name="player" options={{ presentation: 'modal' }} />
           {/* The mood check-in before a meditation, and the completion card after it (MED-41). */}

@@ -19,8 +19,14 @@ Last updated: 2026-12-15 by Claude. Update at the end of every work session.
   - **Finishing touches.** A "You're offline" strip, screen-reader headings, plain error
     messages. Signing out now stops the audio and the reminder, and a listen started without
     signal is no longer lost.
-- **Your work is on GitHub** on the branch `app/complete-in-app-features`. GitHub now refuses
-  direct pushes to `main`, so it goes in through a pull request (D39).
+  - **SOS button, "New this week" and search** (D44). SOS plays a short calming track straight
+    away; search is the box at the top of Explore.
+- **Your work is on GitHub's `main`.** GitHub refuses direct pushes, so each batch goes in through a
+  pull request (D39): #1 merged 15 Dec, the SOS/search batch in #2.
+- **How complete (estimate, 15 Dec):** in-app features about 90% built (25 of 28: the design and
+  Linear plus search); 0% checked on a phone; the whole product with fluff roughly 55%. Missing
+  in-app: Support/Privacy/Terms links (need the documents), offline downloads (need audio), and
+  whatever the first look on a phone finds.
 - **A new Android build was started on 15 Dec** with everything above. The 10 Dec build cannot run
   this version: it is missing four new phone modules.
 - **9 Dec — focus is the app only.** Ibrahim: ignore audio, scripts, music, store sign-ups and
@@ -125,7 +131,8 @@ Last updated: 2026-12-15 by Claude. Update at the end of every work session.
 - `6a04ae2` MED-47 "Your month in calm", shared as an image (view-shot + expo-sharing). D43.
 - `15cc272` sign-out stops playback and the reminder; offline listens retried.
 - `4b7ffc0` MED-35 looping night-window scene on the player.
-- Checks at the end: `npm run check` green (214 tests, was 188), `expo-doctor` 20/20, iOS + Android bundles export.
+- `1062a28` SOS, "New this week" (`tracks.published_at`, applied live), search. D44.
+- Checks at the end: `npm run check` green (225 tests, was 188), `expo-doctor` 20/20, iOS + Android bundles export.
 
 ## Waiting on Ibrahim
 Linear shows these as not started; confirm in Linear if any are already done.
