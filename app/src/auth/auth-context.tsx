@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 import { deleteAccount as deleteAccountData } from '@/account/delete-account';
 import { supabase } from '@/lib/supabase';
+import { cancelDailyReminder } from '@/reminders/reminder-schedule';
 
 import { parseAuthLink } from './auth-deep-link';
 import { authProblem, NOT_CONFIGURED_PROBLEM, type AuthProblem } from './auth-errors';
@@ -230,6 +231,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // `local` so that losing the network does not leave someone stuck signed in on their own
     // device: the point of the button is to clear this phone.
     await client.auth.signOut({ scope: 'local' });
+    // The reminder is this account's; the next person to sign in here should not get it. Their
+    // own comes back from their profile when it loads (profile-context's `resolveReminder`).
+    await cancelDailyReminder();
     setResettingPassword(false);
   }, [client]);
 

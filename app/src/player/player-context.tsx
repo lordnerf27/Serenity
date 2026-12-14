@@ -16,6 +16,7 @@ import {
 } from 'react';
 import { Platform } from 'react-native';
 
+import { useAuth } from '@/auth/auth-context';
 import { findTheme, type Track } from '@/data/catalog';
 import { useCatalog } from '@/data/catalog-context';
 import { useListening } from '@/listening/listening-context';
@@ -51,6 +52,10 @@ import { startSleepFade, type SleepFade } from './sleep-fade';
  * listen of it stopped (MED-38). Sleep sounds are the exception on both counts that matter: they
  * loop, they always start from the top, and they start with a 30-minute timer when none is set
  * (design §2, Sleep).
+ *
+ * What is open belongs to the account that opened it: signing out, or in as someone else, stops
+ * the audio, hides the mini-player and gives the lock screen back, so nobody inherits the last
+ * person's session.
  *
  * When a meditation plays to its end, everyone who asked through `onTrackFinished` is told, which
  * is how the completion screen (MED-41) appears wherever the person is in the app. A loop never
@@ -93,7 +98,12 @@ const PlayerContext = createContext<PlayerValue | null>(null);
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const { catalog } = useCatalog();
   const { recorder, resumeFrom } = useListening();
-  const [track, setTrack] = useState<Track | null>(null);
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  // Tagged with the account, like the profile and the history, so a change of account hides the
+  // track in the same render rather than one frame later.
+  const [opened, setOpened] = useState<{ track: Track; userId: string | null } | null>(null);
+  const track = opened !== null && opened.userId === userId ? opened.track : null;
   const [sleepTimer, setTimer] = useState<SleepTimer>(null);
 
   // Starts with no source: one long-lived player whose source is swapped with `replace`, rather
@@ -174,7 +184,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const openTrack = useCallback(
     (next: Track, moodBefore: Mood | null = null) => {
       cancelFade();
-      setTrack(next);
+      setOpened({ track: next, userId });
 
       const isSleepSound = next.kind === 'sleep';
       const start = isSleepSound ? 0 : resumeFrom(next.id, next.durationSeconds);
@@ -213,7 +223,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [cancelFade, catalog, player, recorder, resumeFrom, sleepTimer],
+    [cancelFade, catalog, player, recorder, resumeFrom, sleepTimer, userId],
   );
 
   // Resume: seek once the new file has loaded — and is reporting from the top, which tells its
@@ -322,14 +332,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     });
   }, [cancelFade, player, status.currentTime, status.duration, status.playing, track]);
 
-  // Hand the lock screen back when the player goes away, so the phone does not keep showing a
-  // track for an app that has stopped.
+  // Stop and hand the lock screen back when the account changes or the player goes away, so the
+  // phone does not keep showing — or playing — a track for someone who is no longer here.
   useEffect(
     () => () => {
       cancelFade();
-      player.clearLockScreenControls();
+      player.pause();
+      if (ownsLockScreenRef.current) {
+        player.clearLockScreenControls();
+        ownsLockScreenRef.current = false;
+      }
     },
-    [cancelFade, player],
+    [cancelFade, player, userId],
   );
 
   const value = useMemo<PlayerValue>(

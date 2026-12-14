@@ -20,7 +20,9 @@ import { isFinishedAt, listenedBetween, SAVE_EVERY_MS, type Play } from './plays
  * position is back at or before where this listen starts.
  *
  * Plain TypeScript with the database and the clock passed in, so every rule is tested without a
- * phone. The mood check-in (MED-41) rides on the same row: the "before" answer is part of the
+ * phone. A listen begun offline is not lost: if creating its row fails, the next save tries again
+ * before writing progress, so the listen is recorded once the connection is back — as long as the
+ * app is still open by then. The mood check-in (MED-41) rides on the same row: the "before" answer is part of the
  * insert, and the "after" answer is one more field in the same ordered saves. Saving is best effort: a failed write is logged and the next one carries the latest
  * position anyway, because the audio must never wait on — or stop for — the network.
  */
@@ -43,8 +45,9 @@ type Listen = {
   startSeconds: number;
   /** False until the player's updates are about this track (see the note above the class). */
   armed: boolean;
-  /** Resolves to the row once it exists, or null if creating it failed. */
+  /** Resolves to the row once it exists, or null if creating it failed (retried on the next save). */
   row: Promise<Play | null>;
+  moodBefore: Mood | null;
   positionSeconds: number;
   secondsListened: number;
   completedAt: string | null;
@@ -73,7 +76,27 @@ export class PlayRecorder {
    */
   begin(trackId: string, positionSeconds: number, moodBefore: Mood | null = null): void {
     this.flush();
-    const row = this.store.insert(trackId, positionSeconds, moodBefore).then(
+    const listen: Listen = {
+      trackId,
+      startSeconds: positionSeconds,
+      armed: false,
+      row: Promise.resolve(null),
+      moodBefore,
+      positionSeconds,
+      secondsListened: 0,
+      completedAt: null,
+      moodAfter: null,
+      lastObserved: null,
+      lastSavedAt: this.now(),
+      dirty: false,
+    };
+    listen.row = this.createRow(listen);
+    this.listen = listen;
+  }
+
+  /** Creates the listen's row; null when that fails, which leaves it to be tried again. */
+  private createRow(listen: Listen): Promise<Play | null> {
+    return this.store.insert(listen.trackId, listen.startSeconds, listen.moodBefore).then(
       (play) => {
         this.onSaved(play);
         return play;
@@ -83,19 +106,6 @@ export class PlayRecorder {
         return null;
       },
     );
-    this.listen = {
-      trackId,
-      startSeconds: positionSeconds,
-      armed: false,
-      row,
-      positionSeconds,
-      secondsListened: 0,
-      completedAt: null,
-      moodAfter: null,
-      lastObserved: null,
-      lastSavedAt: this.now(),
-      dirty: false,
-    };
   }
 
   /** Every status update from the player. Cheap when there is nothing to save. */
@@ -165,8 +175,17 @@ export class PlayRecorder {
     };
 
     this.queue = this.queue.then(async () => {
-      const play = await listen.row;
-      if (play === null) return;
+      let play = await listen.row;
+      if (play === null) {
+        // Begun offline: try to create the row now, and keep this save for next time if that
+        // fails too.
+        listen.row = this.createRow(listen);
+        play = await listen.row;
+        if (play === null) {
+          listen.dirty = true;
+          return;
+        }
+      }
       try {
         await this.store.update(play.id, patch);
         this.onSaved({

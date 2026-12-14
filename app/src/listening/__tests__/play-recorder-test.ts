@@ -5,11 +5,12 @@ import { PlayRecorder, type PlayPatch, type PlayStore } from '../play-recorder';
 import { SAVE_EVERY_MS, type Play } from '../plays';
 
 /** A store that remembers every call, and a clock the test moves by hand. */
-function setup(options: { failInsert?: boolean; failUpdates?: number } = {}) {
+function setup(options: { failInsert?: boolean; failInserts?: number; failUpdates?: number } = {}) {
   const inserts: { trackId: string; position: number }[] = [];
   const updates: { id: string; patch: PlayPatch }[] = [];
   const moodsBefore: (Mood | null)[] = [];
   let failuresLeft = options.failUpdates ?? 0;
+  let insertFailuresLeft = options.failInserts ?? 0;
   let nextId = 1;
 
   const store: PlayStore = {
@@ -17,6 +18,10 @@ function setup(options: { failInsert?: boolean; failUpdates?: number } = {}) {
       inserts.push({ trackId, position });
       moodsBefore.push(moodBefore);
       if (options.failInsert) throw new Error('offline');
+      if (insertFailuresLeft > 0) {
+        insertFailuresLeft -= 1;
+        throw new Error('offline');
+      }
       return aPlay({ id: `play-${nextId++}`, trackId, lastPositionSeconds: position, moodBefore });
     },
     async update(id, patch) {
@@ -163,6 +168,19 @@ describe('PlayRecorder', () => {
     recorder.observe(20, 600, false);
     await recorder.settled();
     expect(updates).toHaveLength(0);
+  });
+
+  it('records a listen begun offline once the connection is back', async () => {
+    const { recorder, inserts, updates, playThrough } = setup({ failInserts: 1 });
+    recorder.begin('track-a', 0, 3);
+    playThrough(0, 4);
+    recorder.observe(4, 600, false);
+    await recorder.settled();
+
+    expect(inserts).toHaveLength(2);
+    expect(updates).toHaveLength(1);
+    expect(updates[0].id).toBe('play-1');
+    expect(updates[0].patch.last_position_seconds).toBe(4);
   });
 
   it('stores the mood from before the listen with the new row', async () => {
