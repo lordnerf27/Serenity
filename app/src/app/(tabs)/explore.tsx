@@ -1,3 +1,5 @@
+import Feather from '@expo/vector-icons/Feather';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -9,6 +11,7 @@ import { ThemeCard } from '@/components/theme-card';
 import { TrackRow } from '@/components/track-row';
 import { meditationThemes, type Catalog } from '@/data/catalog';
 import { LENGTH_BANDS, tracksInBand, type LengthBandId } from '@/data/length-bands';
+import colors from '@/theme/colors';
 
 /**
  * Explore: the themes, two to a row, with a last odd one spanning the full width as the wireframe
@@ -20,6 +23,8 @@ import { LENGTH_BANDS, tracksInBand, type LengthBandId } from '@/data/length-ban
  * Picking a length shows tracks from every theme, shortest first, because "I have ten minutes" is
  * not a question about themes. Each row says its theme, because the placeholder titles (D35) are
  * the same in every theme.
+ *
+ * The search box at the top is a button that opens the search screen, where the typing happens.
  */
 export default function Explore() {
   return (
@@ -30,12 +35,23 @@ export default function Explore() {
 }
 
 function ExploreContent({ catalog }: { catalog: Catalog }) {
+  const router = useRouter();
   const ordered = meditationThemes(catalog);
   const [band, setBand] = useState<LengthBandId | null>(null);
   const found = band === null ? [] : tracksInBand(catalog, band);
 
   return (
     <>
+      <Pressable
+        className="mb-5 min-h-[52px] flex-row items-center gap-3 rounded-2xl bg-bg-overlay px-4 active:opacity-80"
+        onPress={() => router.push('/search')}
+        accessibilityRole="button"
+        accessibilityLabel="Search tracks"
+      >
+        <Feather name="search" size={18} color={colors.text.muted} />
+        <Secondary className="text-text-muted">Search tracks and themes</Secondary>
+      </Pressable>
+
       <View className="-mx-1.5 flex-row flex-wrap">
         {ordered.map((theme, index) => {
           const spansRow = ordered.length % 2 === 1 && index === ordered.length - 1;

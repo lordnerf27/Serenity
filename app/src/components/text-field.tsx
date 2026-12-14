@@ -18,7 +18,7 @@ import { Caption, Secondary } from './text';
  * password on sign-up and the saved one on sign-in.
  */
 
-type Kind = 'name' | 'email' | 'current-password' | 'new-password';
+type Kind = 'name' | 'email' | 'current-password' | 'new-password' | 'search';
 
 const KINDS: Record<Kind, Partial<TextInputProps>> = {
   name: {
@@ -40,6 +40,12 @@ const KINDS: Record<Kind, Partial<TextInputProps>> = {
     autoCorrect: false,
     autoComplete: 'current-password',
     textContentType: 'password',
+  },
+  search: {
+    autoCapitalize: 'none',
+    autoCorrect: false,
+    enterKeyHint: 'search',
+    clearButtonMode: 'while-editing',
   },
   'new-password': {
     secureTextEntry: true,
@@ -64,6 +70,8 @@ type Props = {
   submitBehavior?: TextInputProps['submitBehavior'];
   onSubmitEditing?: TextInputProps['onSubmitEditing'];
   editable?: boolean;
+  /** Opens the keyboard as the screen appears — only where typing is the whole point. */
+  autoFocus?: boolean;
 };
 
 export const TextField = forwardRef<TextInputInstance, Props>(function TextField(
@@ -78,6 +86,7 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
     submitBehavior,
     onSubmitEditing,
     editable = true,
+    autoFocus = false,
   },
   ref,
 ) {
@@ -96,6 +105,7 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
         returnKeyType={returnKeyType}
         onSubmitEditing={onSubmitEditing}
         editable={editable}
+        autoFocus={autoFocus}
         submitBehavior={submitBehavior}
         accessibilityLabel={label}
         // Read out with the field, so the reason a form will not submit is never visual only.

@@ -8,11 +8,19 @@ import { Screen } from '@/components/screen';
 import { Section } from '@/components/section';
 import { Secondary } from '@/components/text';
 import { TrackTile } from '@/components/track-tile';
-import { freeTracks, tracksInTheme, type Catalog, type Track } from '@/data/catalog';
-import { greeting } from '@/lib/format';
+import {
+  freeTracks,
+  newThisWeek,
+  sosTrack,
+  tracksInTheme,
+  type Catalog,
+  type Track,
+} from '@/data/catalog';
+import { formatDuration, greeting } from '@/lib/format';
 import { continueListening } from '@/listening/library';
 import { useListening } from '@/listening/listening-context';
 import { streakDays } from '@/listening/stats';
+import { usePlayer } from '@/player/player-context';
 import { greetingName } from '@/profile/display-name';
 import { useProfile } from '@/profile/profile-context';
 import { useOnboarding } from '@/onboarding/onboarding-context';
@@ -20,11 +28,13 @@ import { themeForPersona } from '@/onboarding/personas';
 
 /**
  * Home (design §2): the streak, "Continue listening", the theme picked by the onboarding answer,
- * a way into Breathe, and the free tracks.
+ * "Need a minute?" (Breathe, and an SOS track), what is new this week, and the free tracks.
  *
- * "Continue listening" and the streak only appear once there is history behind them, rather than
- * as an empty card and a zero on someone's first visit. The wireframe's "New this week" row waits
- * for there to be new tracks in a week.
+ * "Continue listening", the streak and "New this week" only appear when there is something behind
+ * them, rather than as an empty card and a zero.
+ *
+ * SOS goes straight to the player, skipping the track page and the mood check-in: it is for a
+ * hard moment, and every tap between that and the help is one too many.
  */
 export default function Home() {
   const { displayName } = useProfile();
@@ -41,11 +51,14 @@ function HomeContent({ catalog }: { catalog: Catalog }) {
   const router = useRouter();
   const { answers } = useOnboarding();
   const { plays } = useListening();
+  const { openTrack } = usePlayer();
 
   const streak = streakDays(plays, new Date());
   const resumable = continueListening(plays, catalog);
   const picked = themeForPersona(catalog, answers?.persona ?? null);
   const pickedTracks = picked === undefined ? [] : tracksInTheme(catalog, picked.slug);
+  const sos = sosTrack(catalog, answers?.persona ?? null);
+  const fresh = newThisWeek(catalog, new Date());
 
   return (
     <>
@@ -72,8 +85,29 @@ function HomeContent({ catalog }: { catalog: Catalog }) {
       )}
 
       <Section title="Need a minute?">
-        <SecondaryButton label="Breathe" onPress={() => router.push('/breathe')} />
+        <View className="flex-row gap-3">
+          <View className="flex-1">
+            <SecondaryButton label="Breathe" onPress={() => router.push('/breathe')} />
+          </View>
+          {sos === undefined ? null : (
+            <View className="flex-1">
+              <SecondaryButton
+                label={`SOS · ${formatDuration(sos.durationSeconds)}`}
+                onPress={() => {
+                  openTrack(sos);
+                  router.push('/player');
+                }}
+              />
+            </View>
+          )}
+        </View>
       </Section>
+
+      {fresh.length === 0 ? null : (
+        <Section title="New this week">
+          <CoverRow tracks={fresh} />
+        </Section>
+      )}
 
       <Section title="Free to try">
         <CoverRow tracks={freeTracks(catalog)} />

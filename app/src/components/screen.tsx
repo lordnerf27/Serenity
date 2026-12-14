@@ -34,6 +34,9 @@ export function ScreenScroll({ children }: FrameProps) {
         paddingHorizontal: 20,
       }}
       showsVerticalScrollIndicator={false}
+      // A tap on a button or a search result works while the keyboard is up, instead of only
+      // closing the keyboard and needing a second tap.
+      keyboardShouldPersistTaps="handled"
     >
       <OfflineStrip />
       {children}

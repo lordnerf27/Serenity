@@ -19,6 +19,7 @@ const track: TrackRow = {
   duration_seconds: 180,
   premium: false,
   sort_order: 1,
+  published_at: '2026-12-09T10:00:00.000Z',
 };
 
 describe('catalogFromRows', () => {
@@ -46,6 +47,7 @@ describe('catalogFromRows', () => {
         durationSeconds: 180,
         premium: false,
         sortOrder: 1,
+        publishedAt: '2026-12-09T10:00:00.000Z',
         audioUrl: null,
       },
     ]);
