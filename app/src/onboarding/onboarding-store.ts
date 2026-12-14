@@ -87,6 +87,18 @@ async function catchUp(userId: string, cached: OnboardingAnswers): Promise<void>
   }
 }
 
+/**
+ * Removes this account's answers from the phone, for an account that has been deleted. The
+ * server's copy went with the `profiles` row; this is the one left on the device.
+ */
+export async function forgetAnswers(userId: string): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(keyFor(userId));
+  } catch {
+    // Unreadable storage holds nothing anyone can get back to: the key is the deleted user's id.
+  }
+}
+
 async function readCache(userId: string): Promise<OnboardingAnswers | null> {
   try {
     return parseAnswers(await AsyncStorage.getItem(keyFor(userId)));

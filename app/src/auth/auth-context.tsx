@@ -4,6 +4,7 @@ import * as Linking from 'expo-linking';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { deleteAccount as deleteAccountData } from '@/account/delete-account';
 import { supabase } from '@/lib/supabase';
 
 import { parseAuthLink } from './auth-deep-link';
@@ -11,7 +12,7 @@ import { authProblem, NOT_CONFIGURED_PROBLEM, type AuthProblem } from './auth-er
 import { normalizeEmail } from './auth-validate';
 
 /**
- * Who is signed in, and the five things the auth screens can do.
+ * Who is signed in, and what the auth and Settings screens can do with the account.
  *
  * Supabase owns the session and persists it encrypted on the device
  * (`src/lib/large-secure-store.ts`), so this context stores no credentials and no copy of the
@@ -53,6 +54,11 @@ type AuthValue = {
   /** Only valid while `resettingPassword`, or for a signed-in person changing it in Settings. */
   changePassword: (password: string) => Promise<AuthProblem | null>;
   signOut: () => Promise<void>;
+  /**
+   * Deletes the account and all of its data for good, then signs this phone out. On failure
+   * nothing has been deleted and the person stays signed in.
+   */
+  deleteAccount: () => Promise<AuthProblem | null>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -227,6 +233,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setResettingPassword(false);
   }, [client]);
 
+  const userId = session?.user.id ?? null;
+  const deleteAccount = useCallback<AuthValue['deleteAccount']>(async () => {
+    if (client === null) return NOT_CONFIGURED_PROBLEM;
+    if (userId === null) return null;
+    const problem = await deleteAccountData(userId);
+    if (problem !== null) return problem;
+    // Deleting the user ended every session on the server; this clears the phone's copy, which is
+    // what returns the app to the welcome screen.
+    await client.auth.signOut({ scope: 'local' });
+    setResettingPassword(false);
+    return null;
+  }, [client, userId]);
+
   const value = useMemo<AuthValue>(
     () => ({
       session,
@@ -239,6 +258,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sendPasswordReset,
       changePassword,
       signOut,
+      deleteAccount,
     }),
     [
       session,
@@ -250,6 +270,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sendPasswordReset,
       changePassword,
       signOut,
+      deleteAccount,
     ],
   );
 
