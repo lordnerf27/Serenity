@@ -45,7 +45,7 @@ const CONTENT = {
 };
 
 /** True when the phone will show notifications, without asking for anything. */
-export async function hasReminderPermission(): Promise<boolean> {
+async function hasReminderPermission(): Promise<boolean> {
   const { granted } = await Notifications.getPermissionsAsync();
   return granted;
 }

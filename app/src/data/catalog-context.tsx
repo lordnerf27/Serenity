@@ -23,7 +23,7 @@ import { fetchCatalog, readCachedCatalog, writeCachedCatalog } from './catalog-s
  */
 
 /** `loading`: nothing to show yet. `error`: nothing to show, and the load failed. */
-export type CatalogStatus = 'loading' | 'ready' | 'error';
+type CatalogStatus = 'loading' | 'ready' | 'error';
 
 type CatalogValue = {
   catalog: Catalog;

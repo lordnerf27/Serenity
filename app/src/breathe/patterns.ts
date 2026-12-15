@@ -10,7 +10,7 @@
 
 export type PhaseKind = 'in' | 'hold-in' | 'out' | 'hold-out';
 
-export type Phase = {
+type Phase = {
   kind: PhaseKind;
   seconds: number;
 };

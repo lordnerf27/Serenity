@@ -131,7 +131,7 @@ export function windDowns(catalog: Catalog): Track[] {
 }
 
 /** How far back "New this week" looks. */
-export const NEW_FOR_DAYS = 7;
+const NEW_FOR_DAYS = 7;
 
 /**
  * Meditations that went live in the last week, newest first — Home's "New this week" (design §2).
@@ -148,7 +148,7 @@ export function newThisWeek(catalog: Catalog, now: Date): Track[] {
 }
 
 /** The longest a track can be and still be an SOS: help in a hurry, not a session. */
-export const SOS_MAX_SECONDS = 5 * 60;
+const SOS_MAX_SECONDS = 5 * 60;
 
 /**
  * The track behind Home's SOS button (design §2): the quickest help on offer. For someone who

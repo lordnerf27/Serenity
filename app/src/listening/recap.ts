@@ -81,7 +81,7 @@ export function parseMonthParam(value: unknown): MonthKey | null {
   return month >= 1 && month <= 12 ? { year: Number(match[1]), month } : null;
 }
 
-export function playsIn(plays: Play[], month: MonthKey): Play[] {
+function playsIn(plays: Play[], month: MonthKey): Play[] {
   return plays.filter((play) => sameMonth(monthOf(new Date(play.startedAt)), month));
 }
 

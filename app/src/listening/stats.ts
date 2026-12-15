@@ -88,7 +88,7 @@ export type ThemeMinutes = { theme: Theme; minutes: number };
 export function topThemes(plays: Play[], catalog: Catalog, limit = 3): ThemeMinutes[] {
   const seconds = new Map<string, number>();
   for (const play of plays) {
-    const track = play.trackId === null ? undefined : findTrack(catalog, play.trackId);
+    const track = findTrack(catalog, play.trackId);
     if (track === undefined) continue;
     seconds.set(track.themeSlug, (seconds.get(track.themeSlug) ?? 0) + play.secondsListened);
   }
@@ -120,7 +120,6 @@ export type TrackCount = { track: Track; listens: number };
 export function mostPlayed(plays: Play[], catalog: Catalog, limit = 3): TrackCount[] {
   const counts = new Map<string, { listens: number; last: number }>();
   for (const play of plays) {
-    if (play.trackId === null) continue;
     const seen = counts.get(play.trackId) ?? { listens: 0, last: 0 };
     counts.set(play.trackId, {
       listens: seen.listens + 1,

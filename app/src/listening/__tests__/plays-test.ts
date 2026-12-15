@@ -51,11 +51,10 @@ describe('resumePosition', () => {
 });
 
 describe('latestPlayByTrack', () => {
-  it('keeps the most recently updated listen of each track and skips legacy ones', () => {
+  it('keeps the most recently updated listen of each track', () => {
     const older = aPlay({ id: 'old', updatedAt: '2026-12-08T10:00:00Z' });
     const newer = aPlay({ id: 'new', updatedAt: '2026-12-09T10:00:00Z' });
-    const legacy = aPlay({ id: 'legacy', trackId: null });
-    const latest = latestPlayByTrack([newer, older, legacy]);
+    const latest = latestPlayByTrack([newer, older]);
     expect(latest.get('a')?.id).toBe('new');
     expect(latest.size).toBe(1);
   });

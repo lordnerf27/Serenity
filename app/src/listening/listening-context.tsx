@@ -36,7 +36,7 @@ import {
  * someone else never shows the previous person's history for a frame.
  */
 
-export type ListeningStatus = 'loading' | 'ready' | 'error';
+type ListeningStatus = 'loading' | 'ready' | 'error';
 
 type ListeningValue = {
   /** Newest first. Empty while loading. */
