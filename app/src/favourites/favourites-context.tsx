@@ -21,7 +21,7 @@ import { supabase } from '@/lib/supabase';
  * Tagged with the account it was loaded for, like the profile and the listening history.
  */
 
-export type FavouritesStatus = 'loading' | 'ready' | 'error';
+type FavouritesStatus = 'loading' | 'ready' | 'error';
 
 type FavouritesValue = {
   /** Track ids, most recently favourited first. */

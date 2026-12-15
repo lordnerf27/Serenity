@@ -138,6 +138,13 @@ Last updated: 2026-12-15 by Claude. Update at the end of every work session.
 - `4b7ffc0` MED-35 looping night-window scene on the player.
 - `1062a28` SOS, "New this week" (`tracks.published_at`, applied live), search. D44.
 - Checks at the end: `npm run check` green (225 tests, was 188), `expo-doctor` 20/20, iOS + Android bundles export.
+- Cleanup (branch `app/remove-unused`, D45): removed `expo-device`, `expo-image`, `expo-web-browser`
+  (never imported), made exports used only in their own file private, and dropped the legacy-listen
+  path from `plays` (two columns, the track-or-legacy check, the copy script; `track_id` now
+  required). Migration `20261216120000` applied live; checked first that no such rows existed.
+  Reviewed with the two-axis code review (standards + spec). **Held for Ibrahim**: the legacy web
+  app and everything only it uses (web push: `send-reminders`, the pg_cron job, VAPID secrets,
+  `push_subscriptions`; and `sessions`), because removing them changes the live website.
 
 ## Waiting on Ibrahim
 Linear shows these as not started; confirm in Linear if any are already done.

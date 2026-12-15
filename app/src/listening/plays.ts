@@ -10,8 +10,7 @@ import { isMood, type Mood } from '@/mood/moods';
 
 export type Play = {
   id: string;
-  /** Null only for listens copied from the legacy web app, which have no track (MED-27). */
-  trackId: string | null;
+  trackId: string;
   /** ISO timestamps, exactly as the database returns them. */
   startedAt: string;
   updatedAt: string;
@@ -26,7 +25,7 @@ export type Play = {
 /** The `plays` columns the app reads. */
 export type PlayRow = {
   id: string;
-  track_id: string | null;
+  track_id: string;
   started_at: string;
   updated_at: string;
   last_position_seconds: number;
@@ -59,10 +58,10 @@ export function playFromRow(row: PlayRow): Play {
  * are a fade to silence (the pipeline's ten-second fade, D32), so waiting for the literal end
  * would miss everyone who stops during it.
  */
-export const FINISHED_WITHIN_SECONDS = 15;
+const FINISHED_WITHIN_SECONDS = 15;
 
 /** Don't offer to resume a track you barely started: it is quicker to start again. */
-export const RESUME_AFTER_SECONDS = 15;
+const RESUME_AFTER_SECONDS = 15;
 
 /** Progress is saved this often while playing, as well as on pause, on close and at the end. */
 export const SAVE_EVERY_MS = 15_000;
@@ -72,7 +71,7 @@ export const SAVE_EVERY_MS = 15_000;
  * player reports every 500 ms; anything bigger than this is a seek or a skip, which is not time
  * spent listening.
  */
-export const MAX_LISTENED_STEP_SECONDS = 2;
+const MAX_LISTENED_STEP_SECONDS = 2;
 
 export function isFinishedAt(positionSeconds: number, durationSeconds: number): boolean {
   if (!(durationSeconds > 0)) return false;
@@ -94,7 +93,6 @@ export function newestFirst(plays: Play[]): Play[] {
 export function latestPlayByTrack(plays: Play[]): Map<string, Play> {
   const latest = new Map<string, Play>();
   for (const play of plays) {
-    if (play.trackId === null) continue;
     const seen = latest.get(play.trackId);
     if (seen === undefined || Date.parse(play.updatedAt) > Date.parse(seen.updatedAt)) {
       latest.set(play.trackId, play);
@@ -125,7 +123,6 @@ export type TrackProgress = 'finished' | 'started' | null;
 export function progressByTrack(plays: Play[]): Map<string, TrackProgress> {
   const progress = new Map<string, TrackProgress>();
   for (const play of plays) {
-    if (play.trackId === null) continue;
     if (play.completedAt !== null) {
       progress.set(play.trackId, 'finished');
     } else if (!progress.has(play.trackId) && play.lastPositionSeconds > 0) {

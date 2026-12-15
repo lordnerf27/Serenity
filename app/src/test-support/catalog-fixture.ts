@@ -9,7 +9,7 @@ import { catalogFromRows, type ThemeRow, type TrackRow } from '@/data/catalog-ro
  */
 
 /** Every fixture track went live here; tests that need a newer one add it themselves. */
-export const FIXTURE_PUBLISHED_AT = '2026-12-01T12:00:00.000Z';
+const FIXTURE_PUBLISHED_AT = '2026-12-01T12:00:00.000Z';
 
 const MEDITATION_MINUTES = [3, 5, 5, 7, 8, 10, 10, 12, 15, 20];
 

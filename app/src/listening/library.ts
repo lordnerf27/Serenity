@@ -23,7 +23,7 @@ export function continueListening(plays: Play[], catalog: Catalog, limit = 3): R
   );
   const found: ResumableTrack[] = [];
   for (const play of latest) {
-    const track = play.trackId === null ? undefined : findTrack(catalog, play.trackId);
+    const track = findTrack(catalog, play.trackId);
     if (track === undefined || track.kind === 'sleep') continue;
     const positionSeconds = resumePosition(play, track.durationSeconds);
     if (positionSeconds > 0) found.push({ track, positionSeconds });
@@ -41,7 +41,7 @@ export type HistoryEntry = { play: Play; track: Track };
 export function history(plays: Play[], catalog: Catalog): HistoryEntry[] {
   const entries: HistoryEntry[] = [];
   for (const play of newestFirst(plays)) {
-    const track = play.trackId === null ? undefined : findTrack(catalog, play.trackId);
+    const track = findTrack(catalog, play.trackId);
     if (track !== undefined) entries.push({ play, track });
   }
   return entries;
