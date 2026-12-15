@@ -1,4 +1,4 @@
-// Lo-fi palette, named by role. Shared hex values with the legacy web app's tailwind.config.js.
+// Lo-fi palette, named by role. The same hex values the retired web app used (D46).
 // CommonJS so tailwind.config.js can require it; app code imports it directly.
 module.exports = {
   bg: {
