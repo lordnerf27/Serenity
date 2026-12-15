@@ -176,8 +176,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           email: normalizeEmail(email),
           password,
           options: {
-            // Without this the confirmation link uses the project's Site URL, which is the legacy
-            // web app: the person would confirm in a browser and the phone would never hear about
+            // Without this the confirmation link uses the project's Site URL, which is a web page (now
+            // the notice, D46): the person would confirm in a browser and the phone would never hear about
             // it. Pointing it at the app's own scheme means the link opens the app and signs them
             // in, handled by the deep-link listener above.
             emailRedirectTo: Linking.createURL(''),

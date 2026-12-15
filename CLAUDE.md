@@ -1,6 +1,6 @@
 # Serenity — rules for Claude
 
-Lo-fi meditation app (working name; rename pending). Being rebuilt as a native iPhone + Android app (Expo + TypeScript). The React + Vite web app in the repo root (`src/`) is **legacy**: keep it running, build new features in the native app.
+Lo-fi meditation app (working name; rename pending). A native iPhone + Android app (Expo + TypeScript) in `app/`. The old React + Vite web app was retired on 15 Dec (D46); its address shows a one-page notice from `site/`.
 
 ## No assumptions — verify everything (D21)
 
@@ -61,16 +61,11 @@ Zero coding experience; relies on Claude for all code. Explain every manual step
 ## Audio pipeline (`content/pipeline/`)
 - Node 26 TypeScript + ffmpeg; builds a track from a script in `docs/content/scripts/`. Check with `cd content/pipeline && npm run check`. See its README.
 
-## Backend — Supabase (shared by web and native)
-Project ref `ndvsnpxdcjkgeeyogrex`. Facts that live only in the dashboard:
-- Tables: `sessions` (per-listen log + mood), `push_subscriptions` (web push, to be retired — MED-31), `profiles` (id → auth.users, display_name, avatar_emoji; auto-created on signup by trigger `on_auth_user_created`). All have RLS limiting rows to their owner.
-- Storage bucket `Audio` (public) holds the 3 legacy MP3s.
-- Auth: Site URL = the Vercel URL; redirect allowlist includes `/reset-password`.
-- Edge Function `send-reminders` runs via pg_cron every 15 min; secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_EMAIL`.
-- New schema changes are migration files in `supabase/migrations/`, applied by Claude with `supabase db push` once MED-21's baseline exists (D18); until then they are unapplied. Record any dashboard-only change in STATUS.md.
+## Backend — Supabase
+Project ref `ndvsnpxdcjkgeeyogrex`. Tables: `profiles`, `themes`, `tracks`, `plays`, `favourites`, all with RLS limiting rows to their owner (catalog tables are read-only to users). Facts that live only in the dashboard:
+- Storage bucket `Audio` (public) holds 3 MP3s from the retired web app; the app plays one as its stand-in (D25). Audio URLs encode `&` as `%26`.
+- Auth: Site URL = https://serenity-pi-three.vercel.app, which now serves only the one-page notice in `site/` (D46), so confirmation emails still land somewhere sensible.
+- Schema changes are migration files in `supabase/migrations/`, applied by Claude with `supabase db push`. Record any dashboard-only change in STATUS.md.
 
-## Legacy web app (`src/`)
-- Live at https://serenity-pi-three.vercel.app; Vercel deploys every push to `main`.
-- Local dev: `npm install`, `npm run dev`, `npm run build` (Node is installed on Ibrahim's PC).
-- Design: lo-fi dark ("dim room, warm lamp"); tokens in `tailwind.config.js` — reuse them in the native app.
-- Audio URLs encode `&` as `%26`.
+## Notice page (`site/`)
+- The web app was retired 15 Dec (D46). Vercel now serves `site/index.html` for every path (`vercel.json`, no build step) and still deploys every push to `main`.

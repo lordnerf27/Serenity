@@ -142,9 +142,10 @@ Last updated: 2026-12-15 by Claude. Update at the end of every work session.
   (never imported), made exports used only in their own file private, and dropped the legacy-listen
   path from `plays` (two columns, the track-or-legacy check, the copy script; `track_id` now
   required). Migration `20261216120000` applied live; checked first that no such rows existed.
-  Reviewed with the two-axis code review (standards + spec). **Held for Ibrahim**: the legacy web
-  app and everything only it uses (web push: `send-reminders`, the pg_cron job, VAPID secrets,
-  `push_subscriptions`; and `sessions`), because removing them changes the live website.
+  Reviewed with the two-axis code review (standards + spec). Merged as PR #4.
+- **Old web app retired** (branch `web/retire-legacy-web-app`, D46): its code, the `send-reminders`
+  Edge Function, the 15-minute cron job, and the empty `sessions` and `push_subscriptions` tables
+  are gone (migration `20261216130000`). The Vercel address shows a one-page notice from `site/`.
 
 ## Waiting on Ibrahim
 Linear shows these as not started; confirm in Linear if any are already done.
@@ -163,7 +164,6 @@ Linear shows these as not started; confirm in Linear if any are already done.
 - **Supabase redirect allowlist** (2 minutes, needed before password-reset and confirmation emails can open the app): Supabase dashboard → Authentication → URL Configuration → "Redirect URLs" → Add URL → type `serenity://**` → Save.
 - ~~Turn on branch protection~~ **done 7 Dec** — ruleset on `main` requires both CI checks. The admin bypass was removed later (MED-88).
 - **Rotate the database password.** It was pasted into a chat transcript on 7 Dec to apply the migrations, which are now applied and need it no more: Project Settings → Database → Reset database password. Nothing in the app uses it — the app and the web app use API keys.
-- Vercel dashboard: confirm the latest web deploy succeeded
 
 ## Audio tooling — verified 7 Dec (read before planning content work)
 
@@ -215,5 +215,6 @@ timing but cannot judge whether the voice sounds calming — that is the pilot
 - **MED-21's baseline snapshot is not done.** The Supabase CLI runs `pg_dump` inside Docker, and Docker is not installed on Ibrahim's PC, so `db pull` and `db dump` both fail. The migrations are now under CLI management (the history table exists and records all three), but the files in `supabase/migrations/` do not yet describe the pre-existing tables (`profiles`, `sessions`, `push_subscriptions`), so the database could not be rebuilt from the repo alone.
 - Listening history is fetched whole per sign-in; fine for years of use, but if it grows the sums belong in a database view.
 
-## Legacy web app (`src/`)
-Live at https://serenity-pi-three.vercel.app. Production build passes (checked 5 Dec). Features: auth incl. password reset, onboarding with display name, 6 themes / 31 sessions (3 with audio), breathing, 8 sleep sounds (no audio), player with lock-screen controls and sleep timer, session history, streak and mood tracking, daily reminders (in-app + web push), profile and settings page.
+## Retired web app
+The React + Vite web app was retired on 15 Dec (D46). Its address, https://serenity-pi-three.vercel.app,
+serves the notice page in `site/`. Its code is in git history before the D46 merge.
