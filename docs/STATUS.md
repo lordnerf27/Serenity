@@ -146,6 +146,15 @@ Last updated: 2026-12-15 by Claude. Update at the end of every work session.
 - **Old web app retired** (branch `web/retire-legacy-web-app`, D46): its code, the `send-reminders`
   Edge Function, the 15-minute cron job, and the empty `sessions` and `push_subscriptions` tables
   are gone (migration `20261216130000`). The Vercel address shows a one-page notice from `site/`.
+  Merged as PRs #5 and #6 (#6 replaces the old service worker, so returning browsers stop showing
+  the cached old app). Deleted in the Supabase dashboard: the deployed `send-reminders` function
+  and the three VAPID secrets. MED-31 and MED-74 are Done.
+- **Virtual Android phone on Ibrahim's PC** (15 Dec): Android command-line tools, emulator and an
+  Android 15 image in `C:\Users\ibrah\Android\Sdk` (not AppData), Java 17 (Microsoft OpenJDK)
+  installed with winget, virtual phone `Serenity_Pixel` (Pixel 8 shape). Windows Hypervisor
+  Platform was already usable. Build `6559f470` is installed on it and opens to the welcome
+  screen. Start it with `C:\Users\ibrah\Android\Sdk\emulator\emulator.exe -avd Serenity_Pixel`.
+  C: had 16.4 GB free afterwards.
 
 ## Waiting on Ibrahim
 Linear shows these as not started; confirm in Linear if any are already done.
