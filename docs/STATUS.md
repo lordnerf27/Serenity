@@ -22,13 +22,19 @@ Last updated: 2026-12-15 by Claude. Update at the end of every work session.
   - **SOS button, "New this week" and search** (D44). SOS plays a short calming track straight
     away; search is the box at the top of Explore.
 - **Your work is on GitHub's `main`.** GitHub refuses direct pushes, so each batch goes in through a
-  pull request (D39): #1 merged 15 Dec, the SOS/search batch in #2.
+  pull request (D39): #1 and #2 both merged 15 Dec (`main` = `f025a25` after #2).
 - **How complete (estimate, 15 Dec):** in-app features about 90% built (25 of 28: the design and
   Linear plus search); 0% checked on a phone; the whole product with fluff roughly 55%. Missing
   in-app: Support/Privacy/Terms links (need the documents), offline downloads (need audio), and
   whatever the first look on a phone finds.
-- **A new Android build was started on 15 Dec** with everything above. The 10 Dec build cannot run
-  this version: it is missing four new phone modules.
+- **The Android test build with everything above is ready** (15 Dec, build `6559f470`, from
+  `f025a25`): https://expo.dev/accounts/lordnerf/projects/serenity/builds/6559f470-90b8-4f9d-8987-6aa62cf879fd
+  — open on an Android phone and tap Install. Older builds lack SOS and search; the 10 Dec one
+  cannot run this version at all. iPhone builds need the Apple Developer account (MED-8). With no
+  Android phone to hand, the plan is Android Studio's emulator on Ibrahim's PC (C: had 22 GB free
+  on 15 Dec; the setup needs an estimated 8–12 GB, to confirm before installing).
+- **Sahar re-invited to GitHub 15 Dec** (`Saharhatescoding`; the May invite had expired, so it was
+  cancelled and re-sent). Pending until Sahar accepts. Linear invite still to do (MED-14).
 - **9 Dec — focus is the app only.** Ibrahim: ignore audio, scripts, music, store sign-ups and
   marketing for now; build the app. Tracks are placeholders ("Track 1"…"Track 10" in every theme,
   "Sleep sound 1"…"8"), all playing the labelled stand-in audio (D35).
@@ -78,7 +84,6 @@ Last updated: 2026-12-15 by Claude. Update at the end of every work session.
   and delete-account rows are not there yet — each needs something not built, and a button
   that does nothing is worse than no button.
 - The screens are merged and pushed to GitHub. GitHub's own checks ran them on a clean machine and passed, and the old web app is still live and unaffected.
-- You cannot open it on your phone yet — that needs an Expo account and a development build (MED-18).
 - Next, without you: more scripts after your feedback on the first 10, and the screens that need listening history (your library, your stats) once there is history to show.
 - Still parked until you have time: Apple and Google developer accounts, the Expo account, the ElevenLabs key, the database password. One new small one: a single setting in the Supabase dashboard so password-reset emails open the app (steps under "Waiting on Ibrahim"). Linear items waiting on your review are marked "In Review".
 
@@ -110,7 +115,7 @@ Last updated: 2026-12-15 by Claude. Update at the end of every work session.
 - MED-43 Daily reminders — **built** (`fd5a0cb`, D34), in review until a notification has arrived on a real phone. One daily local notification through `expo-notifications` 58.1.11: the choice is saved to `profiles` so a new phone keeps it, the schedule is held per device, and the two are reconciled when the row is read — the switch shows what the phone will actually do, not what the account asked for. The notification permission is only ever asked for after a deliberate tap: `scheduleDailyReminder` may ask and is reachable only from the onboarding button or the Settings switch, while `restoreDailyReminder`, which runs at launch, gives up instead (that is MED-43’s "sensible moment", enforced as two functions rather than a flag). Onboarding is now reason → reminder → trial, which is the wireframe’s own step 2, held back by D27 until there were notifications behind it. Time is picked with a ± 15-minute stepper rather than the platform wheel, which would need a native dependency nobody can look at yet. `npm run check` green (131 tests, 15 new); `expo-doctor` 20/20; both bundles export. **Remaining**: a development build, then checking a notification actually arrives, the dialog’s timing, and the Android channel in system settings.
 - MED-17 Shared-notes system — docs done; waiting on Linear↔GitHub integration and `gh`.
 - MED-18 Native app in `app/` — code done and verified (Expo SDK 58, Expo Router, TypeScript, NativeWind, encrypted Supabase session, Jest, ESLint + Prettier; `npm run check` green, iOS + Android bundles build). Remaining: run on a real phone via a development build (needs Expo account + Supabase key).
-- MED-19 CI — `.github/workflows/app-ci.yml` runs `npm run check` in `app/` on PRs and pushes to main. **Confirmed working 7 Dec: runs #1 (7f6375e), #2 (dd121de) and #3 (d40fb68) all green on GitHub.** The audio pipeline now has its own workflow too (`pipeline-ci.yml`, `c8519a8`): it installs ffmpeg on the runner and runs the pipeline's typecheck and tests, including the end-to-end build, with no API keys — the tests use the stand-in voice, so a push costs no ElevenLabs credits. Branch protection is on as of 7 Dec and requires both checks; both workflows then lost their `paths:` filters (`b9700f7`, D31), because a required check that never runs is not a passing check, so a docs-only pull request could never have been merged. See the MED-88 warning under Waiting on Ibrahim.
+- MED-19 CI — `.github/workflows/app-ci.yml` runs `npm run check` in `app/` on PRs and pushes to main. **Confirmed working 7 Dec: runs #1 (7f6375e), #2 (dd121de) and #3 (d40fb68) all green on GitHub.** The audio pipeline now has its own workflow too (`pipeline-ci.yml`, `c8519a8`): it installs ffmpeg on the runner and runs the pipeline's typecheck and tests, including the end-to-end build, with no API keys — the tests use the stand-in voice, so a push costs no ElevenLabs credits. Branch protection is on as of 7 Dec and requires both checks; both workflows then lost their `paths:` filters (`b9700f7`, D31), because a required check that never runs is not a passing check, so a docs-only pull request could never have been merged. With the bypass gone (MED-88, checked 15 Dec) the checks now gate every change; PRs #1 and #2 passed both.
 
 ## Next (Claude) — the app, per D37
 - Fix whatever the first look on a real phone turns up. Nothing has been judged by eye yet: the
@@ -137,25 +142,19 @@ Last updated: 2026-12-15 by Claude. Update at the end of every work session.
 ## Waiting on Ibrahim
 Linear shows these as not started; confirm in Linear if any are already done.
 
-- ⚠️ **MED-88 — branch protection on `main` is currently bypassed, on purpose.** Ibrahim turned the
-  ruleset on 7 Dec; it immediately blocked Claude's pushes, because required status checks apply to
-  direct pushes and a fresh commit cannot already have passing checks. Ibrahim chose to add
-  **Repository admin** to the ruleset's bypass list so work could continue. **That means the rule no
-  longer stops what it was added to stop: a broken commit can still reach `main`.** The fix is the
-  pull-request workflow in MED-88, which needs `gh` installed and signed in (one time) and the bypass
-  removed afterwards. Raise this with Ibrahim in any session where it has not been done.
-  Half of MED-88 is now done without him: both CI workflows lost their `paths:` filters (7 Dec, D31),
-  so a pull request of any kind can now collect both required checks. Before that, a docs-only pull
-  request could never have been merged even with the rule working as intended.
+- ~~MED-88 — branch-protection bypass~~ **done.** Checked 15 Dec in GitHub → Settings → Rulesets →
+  "protect main": the bypass list is empty, and it requires a pull request plus both CI checks.
+  Every change now goes in by pull request (D39); PRs #1 and #2 went through that way. `gh` is not
+  needed: Claude opens and merges pull requests in Ibrahim's Chrome.
 - Review: MED-32 design (5 questions), MED-48 content bible, MED-53 scripts. Four of the five design questions answered 7 Dec (D22): four tabs, paywall after onboarding, 5 free-forever tracks, rounded headings (Nunito) + Inter body. **All five design questions are now answered**: question 5 (cover art) answered 7 Dec — a mix of scenes and abstract covers, held together by one fixed treatment (D28). MED-61 is unblocked.
 - Apple Developer account ($99/yr) and Google Play developer account ($25); both take days to approve
 - Pick the app name from the shortlist (LAUNCH_PLAN.md §2); buy the domain
-- Accounts: Expo, RevenueCat, Cloudflare (R2), Resend, Sentry, PostHog
+- Accounts: ~~Expo~~ (exists: builds run under `lordnerf`), RevenueCat, Cloudflare (R2), Resend, Sentry, PostHog
 - ElevenLabs API key (MED-11) and confirm ElevenLabs + Suno plans include commercial use
-- Re-invite Sahar to GitHub; add Sahar to Linear
+- ~~Re-invite Sahar to GitHub~~ (sent 15 Dec, Sahar to accept); add Sahar to Linear
 - Connect the GitHub integration in Linear (Linear → Settings → Integrations → GitHub)
 - **Supabase redirect allowlist** (2 minutes, needed before password-reset and confirmation emails can open the app): Supabase dashboard → Authentication → URL Configuration → "Redirect URLs" → Add URL → type `serenity://**` → Save.
-- ~~Turn on branch protection~~ **done 7 Dec** — ruleset on `main` requires both CI checks. See the MED-88 warning above about the bypass.
+- ~~Turn on branch protection~~ **done 7 Dec** — ruleset on `main` requires both CI checks. The admin bypass was removed later (MED-88).
 - **Rotate the database password.** It was pasted into a chat transcript on 7 Dec to apply the migrations, which are now applied and need it no more: Project Settings → Database → Reset database password. Nothing in the app uses it — the app and the web app use API keys.
 - Vercel dashboard: confirm the latest web deploy succeeded
 
